@@ -5,12 +5,12 @@ Copy the `a4-kit` folder into the root of your group repository, on the default 
 | File | Used in | Purpose |
 | --- | --- | --- |
 | `a4-setup.sh` | Steps 4 and 5 | Creates your branch and an isolated working folder for your mode, and after Step 5 copies your session logs. Every member runs the same script. |
-| `analysis.md` | Steps 1 and 2 | Table for the four change requests, the comparison of requests, and the decisions. |
-| `quality-requirement.md` | Step 3 | The selected request, the requirement, the acceptance criteria and the baseline. |
-| `evidence.md` | Step 5 | Results for a single mode, including the five probe questions. Each member fills in a copy. |
-| `learning-log-a4.md` | Step 6 | Section headings and questions for the learning log. |
+| `analysis-template.md` | Steps 1 and 2 | Table for the four change requests, the comparison of requests, and the decisions. |
+| `quality-requirement-template.md` | Step 3 | The selected request, the requirement, the acceptance criteria and the baseline. |
+| `evidence-template.md` | Step 5 | Results for a single mode, including the five probe questions. Each member fills in a copy. |
+| `learning-log-a4-template.md` | Step 6 | Section headings and questions for the learning log. |
 
-Each step of the assignment names the file to use. Fill in a copy in `docs/a4` on the default branch with the same file name, for example `docs/a4/analysis.md`. Each member names the evidence copy after the mode, for example `docs/a4/evidence-living.md`.
+Each step of the assignment names the template to use. Fill in a copy in `docs/a4` on the default branch, without `-template` in the file name, for example `docs/a4/analysis.md`. Each member names the evidence copy after the mode, for example `docs/a4/evidence-living.md`.
 
 ## Running the setup script
 
