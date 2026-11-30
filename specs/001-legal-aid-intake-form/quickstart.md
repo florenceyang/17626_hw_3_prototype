@@ -92,7 +92,7 @@ Use fictional data only. Before each run, open `#/staff` and choose **Clear prot
       question.
    6. Submit. **Expect**: the status screen shows "Waiting for staff review".
 
-## Usability checks (SC-001, SC-008)
+## Usability checks (SC-001, SC-008, SC-012)
 
 Run with 5 participants on a phone, using a printed fictional eviction scenario.
 
@@ -100,5 +100,9 @@ Run with 5 participants on a phone, using a printed fictional eviction scenario.
   - **Pass**: at least 4 of 5 participants finish in under 15 minutes without help.
 - After the welcome screen, ask: "Does this cost money? Who will see your answers?"
   - **Pass**: at least 4 of 5 participants answer both correctly.
-- Record results in `specs/001-legal-aid-intake-form/usability-results.md`, citing SC-001 and
-  SC-008.
+- SC-012 (A4-CR-4): 3 people unfamiliar with the form each submit the US6 test scenario on a
+  phone. Afterwards ask "What is this number for? What happens next?" and record their words.
+  - **Pass**: 3 of 3 say staff will contact them and that they should keep the number
+    (minimum acceptable: 2 of 3).
+- Record results in `specs/001-legal-aid-intake-form/usability-results.md`, citing SC-001,
+  SC-008 and SC-012.

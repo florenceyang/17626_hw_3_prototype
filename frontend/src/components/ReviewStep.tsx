@@ -13,9 +13,23 @@ interface Props {
   onSubmit: () => void;
   onSaveLater: () => void;
   savedMessage: string | null;
+  /** Waiting for the office store (FR-027). */
+  sending?: boolean;
+  /** The office store did not acknowledge; answers are still in memory (US6-AS3). */
+  sendError?: boolean;
 }
 
-export function ReviewStep({ draft, questions, missing, onBack, onSubmit, onSaveLater, savedMessage }: Props) {
+export function ReviewStep({
+  draft,
+  questions,
+  missing,
+  onBack,
+  onSubmit,
+  onSaveLater,
+  savedMessage,
+  sending = false,
+  sendError = false,
+}: Props) {
   const readableTypes = [
     ...new Set(draft.documents.filter((d) => d.readability === "readable").map((d) => d.type)),
   ];
@@ -60,11 +74,16 @@ export function ReviewStep({ draft, questions, missing, onBack, onSubmit, onSave
       <p className="next-step" data-testid="next-step">
         Next: send your request
       </p>
+      {sendError && (
+        <p className="notice warn" role="alert" data-testid="send-error">
+          {COPY.sendError}
+        </p>
+      )}
       <div className="actions">
         <button type="button" className="secondary" onClick={onBack}>
           Back
         </button>
-        <button type="button" className="primary" onClick={onSubmit}>
+        <button type="button" className="primary" onClick={onSubmit} disabled={sending} aria-busy={sending}>
           Send my request
         </button>
       </div>

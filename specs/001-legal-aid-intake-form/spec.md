@@ -4,13 +4,22 @@
 
 **Created**: 2026-11-15
 
+**Last revised**: 2026-11-29 (A4-CR-4)
+
 **Status**: Draft
 
-**Input**: User description: "./docs/initial-specs-v1.md"
+**Input**: User description: "./docs/initial-specs-v1.md"; change request A4-CR-4 (Carmen, intake
+paralegal)
 
 **Goal model**: `goal-models/v1_prototype_goal_model.py` (root G-400). Decisions:
 `docs/v1_goal_model_decisions.md`. FR-001 to FR-023 keep the numbering of the 23 requirements in
-`docs/initial-specs-v1.md`; FR-024 onward are derived from that document's notes.
+`docs/initial-specs-v1.md`; FR-024 onward are derived from that document's notes. FR-027 comes
+from A4-CR-4.
+
+**This is the only spec in force.** On 2026-11-29 the repository was checked for other spec
+directories (for example a separate `v2/specs/`). None exists: this file already holds every
+V2 rule, so nothing needed merging. Later changes are recorded in the Revision History at the end
+of this file.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -163,6 +172,10 @@ non-urgent cases, then open the staff list and check each flag.
    the court date labeled as unverified.
 5. **Given** the staff list, **When** it is displayed, **Then** it is clearly labeled as a
    mock, and no row shows an eligibility decision.
+6. **Given** a browser where no one has used the mock staff sign-in, **When** the staff list is
+   opened, **Then** it shows a sign-in prompt labeled as simulated and no request rows. **When**
+   the mock staff code is entered, **Then** the list shows the requests held in the mock office
+   store, including those sent from other devices.
 
 ---
 
@@ -186,11 +199,72 @@ leave, return, log in, resume, submit, and view the status.
 2. **Given** a logged-in applicant who saved partway, **When** they return and log in, **Then**
    the form opens at the first unanswered question with earlier answers kept.
 3. **Given** a logged-in applicant who submitted a request, **When** they view their status,
-   **Then** it reads "Waiting for staff review".
-   An applicant who submits anonymously can also create or log in to an account from the
-   confirmation screen to associate that request with their status list.
+   **Then** it reads "Waiting for staff review". The account page shows only the confirmation
+   number and the status, read from the mock office store.
+   An applicant who submits anonymously can also create or log in to an account by following the
+   link on the confirmation screen, to add that request's status entry to their account. The
+   confirmation number is kept in memory for this only while that account screen stays open;
+   leaving it by any other route drops the number (FR-027).
 4. **Given** any account screen, **When** it is displayed, **Then** it is labeled as a
    simulated account for the prototype.
+
+---
+
+### User Story 6 - Leave nothing behind on a shared device (Priority: P1)
+
+Many applicants use a phone borrowed from family or a library computer. After they send their
+request, nothing they told the office stays on that device, so a relative or the next library
+patron cannot learn about the eviction or the danger they reported. The office still receives the
+whole request, and the applicant still gets their confirmation number once, on the confirmation
+screen.
+
+**Why this priority**: Exposure of a safety-sensitive situation (G-68) can cause harm. This comes
+from change request A4-CR-4 and applies to every submission, anonymous or logged in.
+
+**Independent Test**: Submit the test scenario below on one browser profile, then inspect that
+profile's storage and every app page, and check the request on a second, clean profile after the
+mock staff sign-in.
+
+**Test scenario** (used by every scenario in this story unless it says otherwise): eviction path,
+filling in alone, notice date 2026-11-02, court date 3 days after the fixed clock (a Tuesday at
+10:00 am, America/New_York), first danger answer "yes", no subsidy, household size 17, household
+income "yes" with amount 4321, and one eviction-notice photo named `ZZ-SENTINEL-notice.jpg`. These
+distinctive values act as sentinels when searching storage and page text.
+
+**Acceptance Scenarios**:
+
+1. **Given** an anonymous applicant on a fresh browser profile, **When** they submit the test
+   scenario and the confirmation screen appears, and again after a reload, **Then** no browser
+   storage of the app's origin (localStorage, sessionStorage, IndexedDB, Cache Storage, cookies)
+   holds the file name, 4321 or 17 as a stored value, either entered date, any key or value
+   containing `Q-`, or the confirmation number, and no `lai.*` key remains. *(AC-1)*
+2. **Given** the confirmation screen has been shown on a device, **When** a person who is not
+   staff presses the browser Back button until the page stops changing, changes the address to
+   `#/`, `#/confirmation` or `#/staff` without reloading, opens `#/`, `#/confirmation`,
+   `#/staff` or `#/account` directly and reloads each, or the page is restored from the
+   back-forward cache, **Then** no step shows a sentinel value, an entered date, a document name,
+   the confirmation number, "We have your request", or a staff-list row. The staff list shows the
+   mock staff sign-in prompt instead. *(AC-2)*
+3. **Given** the applicant submitted the test scenario on one device, **When** a clean second
+   browser profile signs in with the mock staff code and opens the staff list, **Then** it shows
+   the request with every answer, the urgent flag, the number of "not sure" answers, the missing
+   documents, and the court date labeled "Reported by applicant, not verified", without a manual
+   refresh. **Given** the mock office store does not acknowledge the submission, **When** the
+   applicant presses "Send my request", **Then** they see a plain message asking them to try
+   again, their answers stay in memory and are not written to device storage, and after a
+   successful retry the office store holds exactly one copy of the request. *(AC-3)*
+4. **Given** the office store has acknowledged the request, **When** the confirmation screen is
+   shown on a 360 × 640 phone screen, **Then** the confirmation number and a plain instruction to
+   write it down, because it will not be shown again on this device, are both visible without
+   scrolling. Submitting takes no extra step, and the number is never copied to the clipboard,
+   downloaded, or stored on the device. *(AC-4)*
+5. **Given** an applicant who saved a draft to a mock account, logged in again, resumed it and
+   submitted it, **When** device storage is searched while still logged in and again after
+   logging out, **Then** it holds no answer, entered date or document detail from that request,
+   the saved draft of that request is gone, and after logout no confirmation number remains in
+   device storage. **When** they log in again and open the account page, **Then** it shows only
+   the request's confirmation number and status "Waiting for staff review", read from the mock
+   office store. *(AC-5)*
 
 ---
 
@@ -217,6 +291,17 @@ leave, return, log in, resume, submit, and view the status.
   the next-business-day wording applies.
 - **Subsidy question answered "I'm not sure"**: the subsidy-dependent documents are listed as
   optional, not required. The unsure answer still appears in the staff list.
+- **Office store unreachable or rejects the request**: the applicant stays on the review screen
+  with a plain retry message. Answers stay in memory only and are never written to device storage
+  as a fallback. Retrying sends the same request, so the office never gets two copies (FR-027).
+- **Quick exit while the request is being sent**: the exit still happens immediately and memory
+  is cleared. If the office store had already received the request, it is kept there; nothing is
+  shown again on the device.
+- **Leaving the confirmation screen**: the confirmation number is not shown again on this device,
+  by any route, reload, or Back step. Only the mock account page of a logged-in applicant lists it
+  again, read from the office store (FR-020, FR-027).
+- **Same browser used later for staff work**: the staff list shows rows only after the mock staff
+  sign-in. The sign-in is kept in memory only and ends on reload or quick exit.
 
 ## Requirements *(mandatory)*
 
@@ -284,32 +369,69 @@ housing subsidy. If it has a subsidy, the path MUST also ask whether there are r
 issues. Both questions offer "I'm not sure", and an unsure answer does not make the conditional
 documents required.
 - **FR-018**: Logged-in applicants MUST be able to save progress and resume later from the first
-  unanswered question. *(G-10)*
+  unanswered question. *(G-10)* When a saved draft is submitted, it MUST be erased from the
+  device (FR-027).
 - **FR-019**: When an applicant who is not logged in tries to save progress or check status, the
   system MUST ask them to log in or create an account. The applicant MUST be able to decline
   and continue without saving. *(G-405; see Open Issues K13, K14)*
 - **FR-020**: Logged-in applicants MUST be able to see their request's status, which after
-  submission reads "Waiting for staff review". *(G-142)*
+  submission reads "Waiting for staff review". *(G-142)* The status entry (confirmation number,
+  date sent, status) MUST be read from the mock office store, not from device storage (FR-027).
 - **FR-021**: After submission, the system MUST show a confirmation screen with a confirmation
   number and what it is for, the documents received, and when to expect a call: same day if
   urgent, otherwise within 2 business days. *(G-138)* An urgent request submitted during office
   hours MUST show "Expect a call today". An urgent request submitted outside office hours MUST
-  show "Expect a call by the end of the next business day".
+  show "Expect a call by the end of the next business day". The confirmation screen is shown
+  only after the mock office store acknowledges the request, and it MUST tell the applicant to
+  write the number down because it will not be shown again on this device (FR-027).
 - **FR-022**: The system MUST NOT tell the applicant whether they qualify for help, and every
   request MUST be held as "Waiting for staff review". *(G-51, G-250)*
 - **FR-023**: A staff list MUST show each submitted request with its urgent flag, "not sure"
-  answers, missing documents, and unverified court dates. *(G-406, G-318, G-95, G-30)*
+  answers, missing documents, and unverified court dates. *(G-406, G-318, G-95, G-30)* The list
+  MUST read requests from the mock office store, so it shows requests sent from any device, and
+  MUST show rows only after a mock staff sign-in (FR-027).
 - **FR-024**: An "I'm not sure" answer to a danger question MUST count as danger reported for
   FR-014. *(G-406, G-318)*
 - **FR-025**: Business days for FR-021 MUST exclude Saturdays and Sundays. Office hours for
   FR-021 are 9:00 am to 5:00 pm, Monday to Friday, in the office's local time. *(G-138)*
-- **FR-026**: Account, document-storage, and staff-list features MUST be visibly labeled as
-  simulated for the prototype. *(Constitution Principle IV; out-of-scope dependencies of G-8,
-  G-142, G-406)*
+- **FR-026**: Account, document-storage, office-store, staff sign-in, and staff-list features
+  MUST be visibly labeled as simulated for the prototype. *(Constitution Principle IV;
+  out-of-scope dependencies of G-8, G-142, G-406)*
+- **FR-027**: Once the office has acknowledged a submitted help request, the applicant's device
+  MUST NOT keep anything the applicant told us, and the app MUST NOT show it again on that
+  device. *(G-68, G-138, G-155; A4-CR-4)* In detail:
+  - **Nothing in device storage**: after the acknowledgment, no answer (including the danger
+    answers) and no document metadata from that request is held in any browser storage of the
+    app's origin: localStorage, sessionStorage, IndexedDB, Cache Storage, or cookies.
+    *(US6-AS1)*
+  - **Nothing on the app's pages**: after the acknowledgment, no app route, reload, browser Back
+    step, in-tab navigation, or back-forward cache restore on that device shows those answers.
+    The in-memory request is reset at the same moment, keeping only the confirmation number for
+    the open confirmation screen. *(US6-AS2)*
+  - **The office copy lives off the device**: the submitted request is held by a mock office
+    store outside the applicant's browser, which keeps working in the deployed prototype. The
+    staff list reads that store and shows rows only after a mock staff sign-in. *(US6-AS3)*
+  - **No request is lost**: answers are erased only after the office store acknowledges the
+    request. If it does not, the answers stay in memory (never in storage), the applicant sees a
+    plain retry message, and a retry never creates a second copy. *(US6-AS3)*
+  - **The applicant still gets the confirmation number**: the confirmation screen shows it once,
+    with a plain instruction to write it down because it will not be shown again on this device.
+    The number is never copied to the clipboard, downloaded, or stored on the device. Submitting
+    takes no extra step. *(US6-AS4)*
+  - **Accounts too**: for a logged-in applicant, the request's answers are not kept on the device
+    either, and the saved draft of the request just submitted is erased. The device may keep only
+    the account nickname and unsent drafts. The account's status entries (confirmation number,
+    date, status) are read from the office store. *(US6-AS5)*
+  - **Scope**: from the moment of submission onward, for anonymous and logged-in applicants.
+    Unsent drafts before submission are unchanged (A4-CR-2's concern). Out of scope because the
+    app cannot control them: browser history showing that the site was visited, the phone's photo
+    gallery, browser autofill, and forensic recovery.
 
 ### Key Entities
 
-- **Help Request**: one applicant's intake. Attributes:
+- **Help Request**: one applicant's intake. Before submission it lives in memory (or, for a
+  logged-in applicant who saves it, as an unsent draft on the device). After the office store
+  acknowledges it, it exists only in the mock office store. Attributes:
   - confirmation number
   - problem type
   - helper present (yes/no)
@@ -333,7 +455,15 @@ documents required.
   - document type (from the Document Requirements table)
   - readability result (readable, unreadable, wrong page)
 - **Applicant Account (simulated)**: optional. It lets an applicant save in-progress requests and
-  view the status of submitted ones.
+  view the status of submitted ones. On the device it holds only the nickname and unsent drafts.
+- **Status Entry**: one submitted request as listed on an account: confirmation number, date
+  sent, and status. Held in the mock office store, never on the device.
+- **Mock Office Store (simulated)**: holds submitted Help Requests and Status Entries outside the
+  applicant's browser. It acknowledges each request once, assigns its confirmation number, and
+  ignores a repeated submission of the same request. Fictional data only; no real
+  authentication.
+- **Mock Staff Sign-in (simulated)**: a fixed prototype code that unlocks the staff list in one
+  browser tab. Kept in memory only.
 - **Staff List Entry**: a read-only view of a Help Request for staff. It shows the urgent flag,
   unsure answers, missing documents, and unverified court dates.
 
@@ -359,11 +489,26 @@ documents required.
   service is free and who will see their information.
 - **SC-009**: For every test submission, the staff list correctly shows the urgent flag, the
   count of unsure answers, the missing documents, and the "unverified" label on court dates.
+- **SC-010**: On the repository's phone test profile, after submitting the US6 test scenario,
+  the device's storage holds 0 answers, entered dates, document names, or confirmation numbers,
+  and 0 app pages reached by route, reload, Back, in-tab navigation, or back-forward cache restore
+  show any of them. Over 10 runs, the time from pressing "Send my request" to the confirmation
+  number appearing has a median of 1 s or less and a maximum of 2 s or less, including the round
+  trip to the mock office store.
+- **SC-011**: In 10 of 10 runs, a second browser profile signed in as mock staff shows every
+  submitted field of the request without a manual refresh (minimum acceptable: after at most one
+  refresh). In 10 of 10 runs of the store-failure case, no request is lost, partial, or
+  duplicated.
+- **SC-012**: In a usability check, 3 of 3 participants unfamiliar with the form, after
+  submitting the US6 test scenario on a phone, say that staff will contact them and that they
+  should keep the confirmation number (minimum acceptable: 2 of 3). The number and the
+  write-it-down instruction are visible without scrolling on a 360 × 640 screen.
 
 ## Assumptions
 
-- Document storage, accounts, and the staff list are mocked, and the prototype uses fictional
-  data only.
+- Document storage, accounts, the office store, staff sign-in, and the staff list are mocked, and
+  the prototype uses fictional data only. The mock office store runs outside the browser, next to
+  the deployed prototype, and holds fictional requests only.
 - The readability check on uploads is simulated. For example, a test option marks an upload as
   unreadable or as the wrong page.
 - Court dates and other answers are not checked against court records.
@@ -389,6 +534,8 @@ documents required.
   - staff callbacks and messages
   - verifying court dates
   - real document storage
+  - traces outside the app's control after submission (FR-027): browser history showing that the
+    site was visited, the phone's photo gallery, browser autofill, and forensic recovery
 
 ## Open Issues
 
@@ -397,3 +544,15 @@ documents required.
   the current requirement and may change.
 - **K14 (G-405 vs G-68)**: login emails or texts could reveal that someone contacted legal aid.
   Unresolved and needs a stakeholder decision. The prototype sends no real emails or texts.
+- **Constitution Principle IV vs FR-027 (resolved 2026-11-29)**: FR-027 needs a mock office
+  store outside the applicant's browser that works in the deployed prototype, which Principle IV
+  1.0.0 forbade. Constitution 2.0.0 amends Principle IV to allow exactly this one labeled mock
+  store, with fictional data and no real authentication.
+
+## Revision History
+
+| Date | Change | Source |
+|---|---|---|
+| 2026-11-15 | First version: US1 to US5, FR-001 to FR-026, SC-001 to SC-009 | `docs/initial-specs-v1.md` |
+| 2026-11-29 | Consolidation check: no other spec directory exists, so this file stays the single spec in force with no merge needed | A4 living mode |
+| 2026-11-29 | Added US6, FR-027, SC-010 to SC-012, and the related edge cases, entities, and open issue (resolved by constitution 2.0.0). Amended US4 (AS6 added), US5-AS3, FR-018, FR-020, FR-021, FR-023, and FR-026 to point to FR-027. No ID was renumbered or removed. | A4-CR-4 |

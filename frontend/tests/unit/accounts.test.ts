@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { addSubmitted, createAccount, loadDraft, logIn, saveDraft, statusesFor } from "../../src/state/accounts";
+import { createAccount, loadDraft, logIn, saveDraft } from "../../src/state/accounts";
+import { ACCOUNTS_KEY } from "../../src/state/storage";
 import { makeRequest } from "./fixtures";
 
 describe("mock accounts (R5)", () => {
@@ -31,9 +32,9 @@ describe("mock accounts (R5)", () => {
     expect(loadDraft("tester1")).toBeNull();
   });
 
-  test("FR-020 adding a submitted confirmation number shows 'Waiting for staff review'", () => {
+  test("FR-027 / US6-AS5 an account on the device holds only its nickname and unsent draft", () => {
     createAccount("tester1");
-    addSubmitted("tester1", "LA-261117-ABCD");
-    expect(statusesFor("tester1")).toEqual([{ confirmationNumber: "LA-261117-ABCD", status: "Waiting for staff review" }]);
+    saveDraft("tester1", null);
+    expect(JSON.parse(localStorage.getItem(ACCOUNTS_KEY)!)).toEqual({ tester1: { nickname: "tester1", draft: null } });
   });
 });

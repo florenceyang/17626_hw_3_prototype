@@ -1,9 +1,9 @@
-import { COPY } from "../config/copy";
 import type { HelpRequest } from "../types";
 import { loadAccounts, saveAccounts } from "./storage";
 
 // Simulated, nickname-only accounts (FR-018, FR-020, R5). No password, email, or phone.
-// Open issues K13 and K14 may change this design.
+// Open issues K13 and K14 may change this design. On the device an account holds only its nickname and
+// unsent draft; status entries are read from the mock office store (FR-020, FR-027, R15).
 
 export type Result = { ok: true } | { ok: false; error: string };
 
@@ -20,7 +20,7 @@ export function createAccount(raw: string): Result {
   const nickname = raw.trim();
   const accounts = loadAccounts();
   if (accounts[nickname]) return { ok: false, error: "That nickname is already used in this browser. Try another." };
-  accounts[nickname] = { nickname, draft: null, submittedConfirmationNumbers: [] };
+  accounts[nickname] = { nickname, draft: null };
   saveAccounts(accounts);
   return { ok: true };
 }
@@ -41,22 +41,4 @@ export function saveDraft(nickname: string, draft: HelpRequest | null): void {
 
 export function loadDraft(nickname: string): HelpRequest | null {
   return loadAccounts()[nickname]?.draft ?? null;
-}
-
-export function addSubmitted(nickname: string, confirmationNumber: string): void {
-  const accounts = loadAccounts();
-  const account = accounts[nickname];
-  if (!account) return;
-  if (!account.submittedConfirmationNumbers.includes(confirmationNumber)) {
-    account.submittedConfirmationNumbers.push(confirmationNumber);
-  }
-  saveAccounts(accounts);
-}
-
-export function statusesFor(nickname: string): { confirmationNumber: string; status: string }[] {
-  const account = loadAccounts()[nickname];
-  return (account?.submittedConfirmationNumbers ?? []).map((confirmationNumber) => ({
-    confirmationNumber,
-    status: COPY.confirmation.status,
-  }));
 }

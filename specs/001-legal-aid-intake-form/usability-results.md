@@ -35,6 +35,22 @@ Ask after the welcome screen: "Does this cost money? Who will see your answers?"
 
 **Result**: _ of 5 passed. SC-008: PASS / FAIL
 
+## SC-012: Understanding the confirmation number (A4-CR-4)
+
+Each participant submits the US6 test scenario (spec.md) on a phone. Then ask: "What is this
+number for? What happens next?"
+
+**Pass**: 3 of 3 say staff will contact them and that they should keep the number (minimum
+acceptable: 2 of 3).
+
+| Participant | Date | Says staff will contact them? (Y/N) | Says to keep the number? (Y/N) | Their words |
+|---|---|---|---|---|
+| P1 | | | | |
+| P2 | | | | |
+| P3 | | | | |
+
+**Result**: _ of 3 passed. SC-012: PASS / FAIL
+
 ## Observations for open issues
 
 Note anything participants say about creating an account to save or check status. These notes

@@ -57,10 +57,16 @@ the route it lives at, and what each screen must guarantee. End-to-end tests dep
 
 | Element | Test ID | Guarantee | Trace |
 |---|---|---|---|
-| Confirmation number | `confirmation-number` | Matches `LA-YYMMDD-XXXX`, with a sentence saying what it is for | FR-021 |
+| Confirmation number | `confirmation-number` | Matches `LA-YYMMDD-XXXX`, with a sentence saying what it is for. Shown only after the office store acknowledges the request. | FR-021 |
+| Write-it-down instruction | `write-down` | Plain instruction to write the number down because it will not be shown again on this device. Number and instruction both end within the first 640 px. | FR-027, US6-AS4 |
 | Documents received | `docs-received` | Lists each readable document by type, or "None" | FR-021, US3-AS4 |
 | Callback message | `callback` | Exactly one of: "Expect a call today", "Expect a call by the end of the next business day", "Expect a call within 2 business days" | FR-021, FR-025 |
 | Status | `status` | "Waiting for staff review" | FR-022, US1-AS11 |
+
+Leaving `#/confirmation` by any route drops the receipt, so a later visit shows "No request to
+show" (US6-AS2, R14). The review screen shows `send-error` ("We could not send your request.
+Please check your connection and try again.") when the office store does not acknowledge, and
+"Send my request" stays available for retry (US6-AS3).
 
 No applicant screen may contain eligibility wording. The words "qualify", "eligible", "approved",
 "denied", and "accepted" are checked by a test (SC-006).
@@ -71,10 +77,14 @@ No applicant screen may contain eligibility wording. The words "qualify", "eligi
 |---|---|---|---|
 | Nickname field | `nickname` | The only input. No password, email, or phone field. | R5, FR-026 |
 | Continue without account | `decline-account` | Returns to the form with answers kept in memory | FR-019, US5-AS1 |
-| Status | `account-status` | "Waiting for staff review" for each submitted request | FR-020, US5-AS3 |
+| Status | `account-status` | "`number`: Waiting for staff review" for each submitted request, read from the office store | FR-020, US5-AS3, US6-AS5 |
 
 ## Staff list (`#/staff`)
 
 Each row uses test ID `staff-row` with `data-confirmation`. Its columns are listed in
 [data-model.md](../data-model.md#stafflistentry-fr-023--a-view-derived-from-helprequest). The page
 shows the mock banner and no eligibility column (US4-AS5).
+
+Before the mock staff sign-in, the page shows `staff-signin` (a code field `staff-code` and a
+"Sign in" button, labeled as simulated) and no rows (US4-AS6, US6-AS2). After sign-in it reads
+the office store and refreshes every 3 s (R13).

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { TUESDAY_10AM, evictionPlan, fillUntilUpload, fixTime, plusDays, resetApp, startForm } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, test, TUESDAY_10AM, evictionPlan, fillUntilUpload, fixTime, plusDays, resetApp, staffSignIn, startForm } from "./helpers";
 
 // T058 (R10, G-155): no serious or critical accessibility violations on any screen.
 
@@ -25,6 +25,8 @@ test("R10 accessibility scan of every screen", async ({ page }) => {
   await page.goto("/#/account");
   await expectAccessible(page, "account");
   await page.goto("/#/staff");
+  await expectAccessible(page, "staff sign-in");
+  await staffSignIn(page);
   await expectAccessible(page, "staff");
 });
 

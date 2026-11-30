@@ -39,25 +39,41 @@ to trace any screen back to a goal.
 Rationale: a single code root keeps requirements artifacts separate from the prototype and
 makes reviews predictable.
 
-### IV. No Authentication, Backend Services, or External APIs
+### IV. No Authentication, Backend Services, or External APIs (one mock office store allowed)
 
 - The prototype MUST NOT implement real authentication: no login, no sessions, no identity
   providers.
 - Where a goal assumes an account, such as G-10 save and resume, G-142 status, or G-405
   login prompt, the behavior MUST be simulated in the frontend and clearly labeled as a mock.
 - The prototype MUST NOT add servers, databases, serverless functions, or calls to
-  third-party APIs.
-- Persistence, document storage, and staff review MUST use in-browser mocks such as
-  in-memory state or browser storage.
+  third-party APIs, with the single exception below.
+- **Exception: the mock office store (FR-027, A4-CR-4).** Submitted requests MAY be held by
+  one mock office store that runs outside the applicant's browser, under these conditions:
+  - It runs as a serverless function deployed with the prototype: a Vercel function under
+    `frontend/api/`, with shared logic under `frontend/server/`.
+  - Local development and tests use an in-memory copy of the same logic, served by the Vite
+    dev server.
+  - The deployed store MAY persist to a key-value store attached to the same deployment.
+  - It holds fictional data only.
+  - Its only access control is a fixed mock staff code; that is not real authentication.
+  - It, and every screen that reads it, MUST be visibly labeled as simulated.
+- Document storage stays a mock: files are never uploaded, only their metadata is sent.
+- Persistence otherwise MUST use in-browser mocks, such as in-memory state or browser
+  storage. Unsent drafts MAY use browser storage. Submitted requests MUST NOT stay in browser
+  storage once the office store has acknowledged them (FR-027).
 
 Rationale: the sprint validates the applicant-facing intake. Real accounts and services are
-out of scope and would add privacy risk (K14, G-68).
+out of scope and would add privacy risk (K14, G-68). A4-CR-4 requires that nothing an
+applicant told us stays on a shared device after submission, so the office copy of a request
+must live off the device. An in-browser mock cannot satisfy this, so one labeled mock store is
+allowed and nothing more.
 
 ## Prototype Constraints
 
 - Scope is the sprint subset in `goal-models/v1_prototype_goal_model.py`: from starting the
   online form until the submission waits for staff review.
-- Everything after submission, including staff work, is mocked.
+- Everything after submission, including staff work, is mocked. The office copy of a submitted
+  request lives in the mock office store allowed by Principle IV, not on the applicant's device.
 - Phone intake is out of scope.
 - Conflict resolutions recorded in `docs/v1_goal_model_decisions.md` MUST be followed. For
   example, K4 means terms are explained before the question, and K5 means safety wins over
@@ -91,4 +107,4 @@ out of scope and would add privacy risk (K14, G-68).
 - Every plan's Constitution Check MUST evaluate Principles I–IV. A violation MUST be either
   fixed or justified in the plan's Complexity Tracking table.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-15 | **Last Amended**: 2026-11-15
+**Version**: 2.0.0 | **Ratified**: 2026-11-15 | **Last Amended**: 2026-11-29

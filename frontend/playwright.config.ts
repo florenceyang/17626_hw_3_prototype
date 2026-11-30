@@ -16,7 +16,7 @@ export default defineConfig({
   },
   projects: [{ name: "phone-chromium", use: { browserName: "chromium" } }],
   webServer: {
-    command: `npm run dev -- --port ${port}`,
+    command: `npm run dev -- --port ${port} --host 127.0.0.1`,
     url: baseURL,
     reuseExistingServer: true,
   },

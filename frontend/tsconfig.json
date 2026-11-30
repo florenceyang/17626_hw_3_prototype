@@ -25,6 +25,8 @@
     "tests/setup.ts",
     "tests/unit",
     "tests/component",
-    "vite.config.ts"
+    "vite.config.ts",
+    "api",
+    "server"
   ]
 }

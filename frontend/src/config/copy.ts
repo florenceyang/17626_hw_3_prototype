@@ -21,7 +21,10 @@ export const COPY = {
     statusTitle: "What happens next",
     status: "Waiting for staff review",
     statusExplain: "A person on our staff will read your request. Nothing is decided by a computer.",
+    // FR-027, US6-AS4, G-155: short, plain sentences.
+    writeDown: "Write this number down now. We will not show it again on this phone or computer.",
   },
+  sendError: "We could not send your request. Your answers are still here. Please check your internet and try again.",
   mockBanner: "Simulated for this prototype. Do not enter real information.",
   leaveWarning: "If you leave now, your answers will not be saved.",
   reported: "Reported by applicant, not verified",

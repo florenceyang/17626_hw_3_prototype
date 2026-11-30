@@ -128,8 +128,18 @@ export interface HelpRequest {
 export interface MockAccount {
   /** string, 1–30 characters, unique in this browser (R5). */
   nickname: string;
+  /** Unsent draft only; erased once the office store acknowledges it (FR-027). */
   draft: HelpRequest | null;
-  submittedConfirmationNumbers: string[];
+}
+
+/** What the confirmation screen needs, held in memory only while it is open (FR-021, FR-027, R14). */
+export interface Receipt {
+  confirmationNumber: string;
+  callbackMessage: string;
+  /** Readable document types; never file names. */
+  receivedTypes: DocumentType[];
+  /** Set by the confirmation screen's account link (US5-AS3). */
+  linkRequested: boolean;
 }
 
 export interface OfficeConfig {

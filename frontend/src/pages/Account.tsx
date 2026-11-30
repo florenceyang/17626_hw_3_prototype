@@ -1,23 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MockBanner } from "../components/MockBanner";
 import { navigate } from "../router";
-import { createAccount, logIn, statusesFor } from "../state/accounts";
+import { createAccount, logIn } from "../state/accounts";
+import { statusesFor, type StatusEntry } from "../state/officeClient";
 import { useIntake } from "../state/intakeStore";
 
 // T055: simulated account (FR-018–FR-020, FR-026, R5). Nickname only: no password, email, or phone.
 // Open issues K13 and K14 are unresolved; the applicant can always decline (FR-019).
+// T072 (FR-020, FR-027, US6-AS5): status entries are read from the mock office store and kept only in this
+// component's memory. The page shows only "number: status".
 export function Account() {
   const intake = useIntake();
   const { draft, loggedInNickname, pendingSave } = intake.state;
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [statuses, setStatuses] = useState<StatusEntry[] | null>(null);
+  const [statusError, setStatusError] = useState(false);
+
+  useEffect(() => {
+    setStatuses(null);
+    setStatusError(false);
+    if (!loggedInNickname) return;
+    let alive = true;
+    statusesFor(loggedInNickname)
+      .then((list) => alive && setStatuses(list))
+      .catch(() => alive && setStatusError(true));
+    return () => {
+      alive = false;
+    };
+  }, [loggedInNickname]);
 
   const finish = (result: { ok: boolean; error?: string }) => {
     if (!result.ok) return setError(result.error ?? "Something went wrong.");
     setError(null);
     setJustSaved(Boolean(draft && pendingSave));
-    intake.completeLogin(nickname.trim());
+    void intake.completeLogin(nickname.trim());
   };
 
   if (!loggedInNickname) {
@@ -74,7 +92,6 @@ export function Account() {
     );
   }
 
-  const statuses = statusesFor(loggedInNickname);
   return (
     <section className="account">
       <MockBanner />
@@ -90,7 +107,11 @@ export function Account() {
         </button>
       )}
       <h2>My requests</h2>
-      {statuses.length === 0 ? (
+      {statusError ? (
+        <p role="status">We could not load your requests right now. Please try again later.</p>
+      ) : statuses === null ? (
+        <p role="status">Loading your requests…</p>
+      ) : statuses.length === 0 ? (
         <p>You have not sent a request yet.</p>
       ) : (
         <ul data-testid="account-status">

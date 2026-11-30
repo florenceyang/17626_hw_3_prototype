@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
 import {
+  expect,
+  test,
   SATURDAY_10AM,
   TUESDAY_10AM,
   TUESDAY_9PM,
@@ -13,6 +14,7 @@ import {
   passPrivateGate,
   plusDays,
   resetApp,
+  staffSignIn,
   reviewAndSubmit,
   startForm,
 } from "./helpers";
@@ -139,7 +141,8 @@ test("US1-AS8 / FR-013 the unverified court-date label is staff-only", async ({ 
   await expect(page.getByTestId("review-Q-COURT-DATE")).not.toContainText("Reported by applicant, not verified");
   await expect(page.getByTestId("review-Q-NOTICE-DATE")).not.toContainText("Reported by applicant, not verified");
   await page.getByRole("button", { name: "Send my request" }).click();
-  await page.goto("/#/staff");
+  await expect(page.getByTestId("confirmation-number")).toBeVisible();
+  await staffSignIn(page); // FR-027: the staff list reads the office store after the mock staff sign-in
   await expect(page.getByTestId("staff-court").first()).toContainText("Reported by applicant, not verified");
 });
 

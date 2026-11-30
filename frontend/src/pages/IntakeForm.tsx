@@ -118,9 +118,11 @@ export function IntakeForm() {
           questions={questions}
           missing={missing}
           onBack={back}
-          onSubmit={intake.submit}
+          onSubmit={() => void intake.submit()}
           onSaveLater={intake.saveLater}
           savedMessage={savedMessage}
+          sending={intake.state.sending}
+          sendError={intake.state.sendError}
         />
       </>
     );

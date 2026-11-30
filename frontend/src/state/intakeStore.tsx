@@ -1,19 +1,21 @@
-import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 import { QUESTIONS_BY_ID } from "../config/questions";
 import { OFFICE } from "../config/office";
 import { callbackMessage } from "../rules/callback";
-import { newConfirmationNumber } from "../rules/confirmationNumber";
 import { missingDocuments, requiredDocuments } from "../rules/documents";
 import { computeUrgency } from "../rules/urgency";
 import { visibleQuestions } from "../rules/visibleQuestions";
-import { navigate } from "../router";
-import type { Answer, AnswerValue, Answers, HelpRequest, ProblemType, UploadedDocument } from "../types";
-import { addSubmitted, loadDraft, saveDraft } from "./accounts";
+import { navigate, parseRoute, type Route } from "../router";
+import type { Answer, AnswerValue, Answers, HelpRequest, ProblemType, Receipt, UploadedDocument } from "../types";
+import { loadDraft, saveDraft } from "./accounts";
 import { now } from "./clock";
-import { loadRequests, saveRequest } from "./storage";
+import { linkRequest, submitRequest } from "./officeClient";
 
 // T013 in-memory intake store. The anonymous draft lives only in memory (R4):
 // nothing here writes a draft to storage unless the applicant is logged in to a mock account.
+// T070 (FR-027, R12, R14): a submitted request goes to the mock office store. Only after the store
+// acknowledges it is the draft erased (memory and account draft), leaving a receipt for the open
+// confirmation screen. Leaving that screen drops the receipt.
 
 export type StepKey = `q:${string}` | "private-gate" | "upload" | "review";
 
@@ -21,7 +23,14 @@ export interface IntakeState {
   draft: HelpRequest | null;
   step: StepKey | null;
   loggedInNickname: string | null;
-  lastSubmitted: HelpRequest | null;
+  /** In memory only, while #/confirmation is open (R14). */
+  receipt: Receipt | null;
+  /** Confirmation number carried to #/account by the confirmation screen's link (US5-AS3, R14). */
+  pendingLink: string | null;
+  /** Waiting for the office store to acknowledge (FR-027). */
+  sending: boolean;
+  /** The office store did not acknowledge; the draft is still in memory (US6-AS3). */
+  sendError: boolean;
   /** The applicant chose "Save and finish later" while logged out (FR-019). */
   pendingSave: boolean;
   savedMessage: string | null;
@@ -31,7 +40,10 @@ const INITIAL: IntakeState = {
   draft: null,
   step: null,
   loggedInNickname: null,
-  lastSubmitted: null,
+  receipt: null,
+  pendingLink: null,
+  sending: false,
+  sendError: false,
   pendingSave: false,
   savedMessage: null,
 };
@@ -87,7 +99,11 @@ type Action =
   | { type: "next" }
   | { type: "back" }
   | { type: "setDocuments"; documents: UploadedDocument[] }
-  | { type: "submitted"; request: HelpRequest }
+  | { type: "sending" }
+  | { type: "sendFailed" }
+  | { type: "submitted"; receipt: Receipt }
+  | { type: "requestLink" }
+  | { type: "routeChanged"; route: Route }
   | { type: "discardDraft" }
   | { type: "reset" }
   | { type: "login"; nickname: string; savedDraft: HelpRequest | null }
@@ -107,7 +123,7 @@ function reducer(state: IntakeState, action: Action): IntakeState {
   switch (action.type) {
     case "start": {
       const draft = newDraft();
-      return { ...state, draft, step: buildSteps(draft)[0], lastSubmitted: null, savedMessage: null };
+      return { ...state, draft, step: buildSteps(draft)[0], receipt: null, pendingLink: null, sendError: false, savedMessage: null };
     }
     case "answer": {
       if (!state.draft) return state;
@@ -130,14 +146,40 @@ function reducer(state: IntakeState, action: Action): IntakeState {
       return move(state, -1);
     case "setDocuments":
       return state.draft ? { ...state, draft: { ...state.draft, documents: action.documents } } : state;
+    case "sending":
+      return { ...state, sending: true, sendError: false };
+    case "sendFailed":
+      return { ...state, sending: false, sendError: true };
     case "submitted":
-      return { ...state, draft: null, step: null, lastSubmitted: action.request, pendingSave: false, savedMessage: null };
+      // FR-027: the whole in-memory request is reset; only the receipt for the open confirmation screen stays.
+      return {
+        ...state,
+        draft: null,
+        step: null,
+        receipt: action.receipt,
+        pendingLink: null,
+        sending: false,
+        sendError: false,
+        pendingSave: false,
+        savedMessage: null,
+      };
+    case "requestLink":
+      return state.receipt ? { ...state, receipt: { ...state.receipt, linkRequested: true } } : state;
+    case "routeChanged": {
+      // R14: leaving #/confirmation by any route drops the receipt. The account link keeps only the number.
+      if (action.route === "confirmation") return state;
+      if (action.route === "account") {
+        if (state.receipt?.linkRequested) return { ...state, receipt: null, pendingLink: state.receipt.confirmationNumber };
+        return state.receipt ? { ...state, receipt: null } : state;
+      }
+      return state.receipt || state.pendingLink ? { ...state, receipt: null, pendingLink: null } : state;
+    }
     case "discardDraft":
       return { ...state, draft: null, step: null, pendingSave: false, savedMessage: null };
     case "reset":
       return INITIAL;
     case "login": {
-      const base = { ...state, loggedInNickname: action.nickname };
+      const base = { ...state, loggedInNickname: action.nickname, pendingLink: null };
       if (!state.draft && action.savedDraft) {
         return { ...base, draft: action.savedDraft, step: firstUnansweredStep(action.savedDraft) };
       }
@@ -165,11 +207,12 @@ interface IntakeApi {
   next: () => void;
   back: () => void;
   setDocuments: (documents: UploadedDocument[]) => void;
-  submit: () => void;
+  submit: () => Promise<void>;
   discardDraft: () => void;
   reset: () => void;
   saveLater: () => void;
-  completeLogin: (nickname: string) => void;
+  completeLogin: (nickname: string) => Promise<void>;
+  requestLink: () => void;
   logout: () => void;
   cancelPendingSave: () => void;
 }
@@ -178,35 +221,56 @@ const IntakeContext = createContext<IntakeApi | null>(null);
 
 export function IntakeProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL);
+  // Bumped by reset (quick exit): an acknowledgment that arrives afterwards is ignored.
+  const epoch = useRef(0);
 
-  const submit = useCallback(() => {
-    if (!state.draft) return;
+  useEffect(() => {
+    // Use the hash this event is for: when two hash changes come quickly, location.hash already shows the later one,
+    // and the earlier step (for example leaving #/account) must not be missed (R14).
+    const onChange = (e: HashChangeEvent) =>
+      dispatch({ type: "routeChanged", route: parseRoute(e.newURL ? new URL(e.newURL).hash : window.location.hash) });
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+
+  const submit = useCallback(async () => {
+    if (!state.draft || state.sending) return;
+    const started = epoch.current;
     const submittedAt = now();
     const answers = visibleAnswers(state.draft);
     const urgent = computeUrgency(answers, submittedAt, OFFICE);
     const required = requiredDocuments(state.draft.problemType, answers, urgent);
-    const existing = loadRequests()
-      .map((r) => r.confirmationNumber)
-      .filter((n): n is string => Boolean(n));
     const request: HelpRequest = {
       ...state.draft,
       answers,
       urgent,
       missingDocuments: missingDocuments(required, state.draft.documents),
       callbackMessage: callbackMessage(urgent, submittedAt, OFFICE),
-      confirmationNumber: newConfirmationNumber(submittedAt, existing, OFFICE.timeZone),
+      confirmationNumber: null, // assigned by the office store (R12)
       status: "waitingForStaffReview",
       ownerNickname: state.loggedInNickname,
       submittedAt: submittedAt.toISOString(),
     };
-    saveRequest(request);
-    if (state.loggedInNickname) {
-      addSubmitted(state.loggedInNickname, request.confirmationNumber!);
-      saveDraft(state.loggedInNickname, null);
+    dispatch({ type: "sending" });
+    let confirmationNumber: string;
+    try {
+      confirmationNumber = await submitRequest(request);
+    } catch {
+      // US6-AS3: nothing is written to the device; the draft stays in memory for a retry.
+      if (epoch.current === started) dispatch({ type: "sendFailed" });
+      return;
     }
-    dispatch({ type: "submitted", request });
+    if (epoch.current !== started) return;
+    if (state.loggedInNickname) saveDraft(state.loggedInNickname, null); // FR-018, US6-AS5
+    const receivedTypes = [
+      ...new Set(request.documents.filter((d) => d.readability === "readable").map((d) => d.type)),
+    ];
+    dispatch({
+      type: "submitted",
+      receipt: { confirmationNumber, callbackMessage: request.callbackMessage!, receivedTypes, linkRequested: false },
+    });
     navigate("confirmation");
-  }, [state.draft, state.loggedInNickname]);
+  }, [state.draft, state.sending, state.loggedInNickname]);
 
   const saveLater = useCallback(() => {
     if (!state.draft) return;
@@ -220,18 +284,22 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   }, [state.draft, state.loggedInNickname]);
 
   const completeLogin = useCallback(
-    (nickname: string) => {
+    async (nickname: string) => {
       if (state.draft && state.pendingSave) {
         saveDraft(nickname, state.draft);
         dispatch({ type: "pendingSave", value: false });
       }
-      if (!state.draft && state.lastSubmitted?.confirmationNumber) {
-        saveRequest({ ...state.lastSubmitted, ownerNickname: nickname });
-        addSubmitted(nickname, state.lastSubmitted.confirmationNumber);
+      if (state.pendingLink) {
+        // US5-AS3: add the anonymous request's status entry to the account, in the office store only.
+        try {
+          await linkRequest(nickname, state.pendingLink);
+        } catch {
+          // The account still works; the status list simply will not include that request.
+        }
       }
       dispatch({ type: "login", nickname, savedDraft: state.draft ? null : loadDraft(nickname) });
     },
-    [state.draft, state.pendingSave, state.lastSubmitted],
+    [state.draft, state.pendingSave, state.pendingLink],
   );
 
   const api = useMemo<IntakeApi>(
@@ -244,11 +312,15 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       setDocuments: (documents) => dispatch({ type: "setDocuments", documents }),
       submit,
       discardDraft: () => dispatch({ type: "discardDraft" }),
-      reset: () => dispatch({ type: "reset" }),
+      reset: () => {
+        epoch.current += 1;
+        dispatch({ type: "reset" });
+      },
       saveLater,
       completeLogin,
       logout: () => dispatch({ type: "logout" }),
       cancelPendingSave: () => dispatch({ type: "pendingSave", value: false }),
+      requestLink: () => dispatch({ type: "requestLink" }),
     }),
     [state, submit, saveLater, completeLogin],
   );

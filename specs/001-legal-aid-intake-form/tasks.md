@@ -25,7 +25,7 @@ own.
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an incomplete task)
-- **[Story]**: the user story the task belongs to (US1–US5)
+- **[Story]**: the user story the task belongs to (US1–US6)
 - All paths are relative to the repository root. All application code is under `frontend/`
   (Principle III).
 
@@ -397,6 +397,81 @@ always decline. K13 and K14 stay open.
 - [X] T060 [P] Write `frontend/README.md` with setup, run, and test commands from quickstart.md, the configuration values in `src/config/office.ts`, and a note that all data is fictional and stored only in the browser. (Principles III and IV)
 - [X] T061 Create `specs/001-legal-aid-intake-form/usability-results.md` as a results template for SC-001 and SC-008: one row per participant, with time to confirmation, whether the facilitator helped, and answers to "Does this cost money? Who will see your answers?". (SC-001, SC-008)
 - [X] T062 Run the full quickstart.md validation: `npm test`, `npm run test:e2e`, `npm run trace`, and `npm run build`. Then run manual scenarios 1–6 and fix any failures. (All FRs)
+
+---
+
+## Phase 9: User Story 6 - Leave nothing behind on a shared device (Priority: P1, A4-CR-4)
+
+**Goal**: after the office store acknowledges a request, nothing the applicant told us stays in
+the device's storage or on any app page, while the office still receives the whole request
+(FR-027).
+
+**Independent Test**: the US6 test scenario in spec.md, run with Playwright on the phone profile:
+storage dump, page sweep, a second "office" browser context, and a forced store failure.
+
+### Governance and design
+
+- [X] T063 Amend constitution Principle IV to 2.0.0 to allow exactly one mock office store (`/speckit-constitution`). Revise plan.md (R11–R16) and add `contracts/office-store.md`. Revise `contracts/storage.md`, `contracts/ui-screens.md`, and data-model.md. (FR-027, Principle IV)
+
+### Tests for User Story 6 (write first, confirm they fail) ⚠️
+
+- [X] T064 [P] [US6] Write unit tests in `frontend/tests/unit/officeStore.test.ts` for `handleOffice` with a memory back end:
+  - `FR-027` submit returns `LA-YYMMDD-XXXX` from `submittedAt`.
+  - `US6-AS3` a repeated submit with the same `id` returns the same number and stores 1 copy.
+  - `US4-AS6` `list` and `clear` return 401 without the mock staff code.
+  - `FR-020` `statuses` returns only number, date, and status for the nickname; `link` sets the owner.
+  - `R16` partitions are isolated.
+- [X] T065 [P] [US6] Write e2e tests in `frontend/tests/e2e/us6.spec.ts` using the US6 test scenario. Name them `US6-AS1 …` to `US6-AS5 …` and `SC-010 …`, `SC-011 …`, `SC-012 …`:
+  - Storage dump of all five areas, before and after a reload (AC-1).
+  - Page sweep: Back, hash changes, direct routes with reloads, and a `pageshow` persisted event (AC-2).
+  - A second browser context signs in as staff (AC-3).
+  - A store failure via `page.route`, then a retry (AC-3).
+  - The number and instruction inside 640 px (AC-4).
+  - The logged-in flow with logout and login (AC-5).
+  - 10 timed submissions: median ≤ 1 s, maximum ≤ 2 s (SC-010).
+- [X] T066 [P] [US6] Add `frontend/tests/e2e/helpers.ts` fixtures:
+  - A `test` that sets a per-test `x-office-space` header (R16).
+  - `staffSignIn(page)`.
+  - `dumpStorage(page)`.
+  - `officeRequests(request, space)`.
+  Switch the existing e2e specs to import `test` from helpers. (R16)
+
+### Implementation for User Story 6
+
+- [X] T067 [US6] Create `frontend/server/officeStore.ts`:
+  - `handleOffice(request, backend)` implementing the office-store contract.
+  - `memoryBackend()` and `redisBackend(url, token)`, which uses the Upstash REST API with plain `fetch`.
+  - Confirmation numbers come from `newConfirmationNumber`.
+  (FR-027, R11, R12)
+- [X] T068 [US6] Create `frontend/api/office.ts` (Vercel function, Web `POST` handler) and `frontend/vercel.json`. Mount the handler on `/api/office` in `frontend/vite.config.ts` for dev and preview. Add `api` and `server` to `tsconfig.json`. (FR-027, R11)
+- [X] T069 [US6] Create `frontend/src/state/officeClient.ts`, with `submitRequest`, `listRequests`, `clearOffice`, `statusesFor` and `linkRequest` built on `fetch("/api/office")`. (FR-027, R11)
+- [X] T070 [US6] Rework `submit` in `frontend/src/state/intakeStore.tsx`:
+  - Make it async, with a `sending` flag and a `sendError`.
+  - On acknowledgment, erase the account draft and replace the draft with a receipt (number, callback, received types).
+  - On failure, keep the draft in memory and write nothing.
+  - Drop the receipt on any route change away from `#/confirmation`, except through the account link (`pendingLink`).
+  - `completeLogin` sends `link` for a `pendingLink`.
+  (FR-027, FR-018, US5-AS3, R12, R14)
+- [X] T071 [US6] Update `frontend/src/components/ReviewStep.tsx`: add a `send-error` retry message and disable "Send my request" while sending. Update `frontend/src/pages/Confirmation.tsx`: read the receipt, add the `write-down` instruction right under the number, and add a compact layout so both fit within 640 px. (FR-021, FR-027, US6-AS3, US6-AS4, G-155)
+- [X] T072 [US6] Update `frontend/src/state/storage.ts` and `frontend/src/state/accounts.ts`:
+  - Remove `saveRequest`, `loadRequests` and `addSubmitted` from device storage.
+  - Accounts keep `{ nickname, draft }`.
+  - Clean up legacy data on start-up.
+  Update `frontend/src/pages/Account.tsx` to read status entries from the office store. (FR-020, FR-027, R15, US6-AS5)
+- [X] T073 [US4] Update `frontend/src/pages/StaffList.tsx`:
+  - A mock staff sign-in (`staff-signin`, `staff-code`), with the code kept in component state.
+  - Rows from `listRequests`, refreshed every 3 s.
+  - Answers and Documents sections.
+  - "Clear prototype data" clears the store and local accounts.
+  (FR-023, FR-026, FR-027, US4-AS6, R13)
+- [X] T074 Update the existing tests only where the off-device store or staff sign-in requires it, without removing any assertion about applicant-visible behavior:
+  - Staff sign-in in `us1`, `us4` and `a11y`.
+  - Office-store reads instead of `lai.v1.requests` in `us3`.
+  - `fetch` routed to `handleOffice` in `StaffList.test.tsx`.
+  - Account and storage unit tests.
+  (US1–US5, FR-027)
+- [X] T075 Update `frontend/README.md` (office store, staff code, Vercel deployment and the Redis env vars), `quickstart.md` (SC-012 manual check), `usability-results.md` (SC-012 rows), and `docs/requirements-traceability-matrix.md` (FR-027 row, updated FR-020/021/023/026 rows). SC-012 stays in the automated check, because its viewport part is cited by `US6-AS4 / FR-021 / SC-012`. (Principles I and II)
+- [X] T076 Run `npm test`, `npm run test:e2e`, `npm run trace`, and `npm run build`, and fix any failures. (All FRs)
 
 ---
 

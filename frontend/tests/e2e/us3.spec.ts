@@ -1,5 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import {
+  expect,
+  test,
   TUESDAY_10AM,
   evictionPlan,
   fillUntilUpload,
@@ -7,6 +9,7 @@ import {
   plusDays,
   resetApp,
   startForm,
+  officeRequests,
 } from "./helpers";
 
 // User Story 3 - Upload documents with the form (P2).
@@ -75,7 +78,7 @@ test("US3-AS2 an unreadable upload is flagged immediately on the upload step", a
   await expect(page.getByTestId("doc-problem-lease")).toBeVisible();
 });
 
-test("FR-015 one document slot accepts multiple photos and reports the document type once", async ({ page }) => {
+test("FR-015 one document slot accepts multiple photos and reports the document type once", async ({ page, request, officeSpace }) => {
   await fillUntilUpload(page, evictionPlan(FAR));
   await page.getByTestId("file-lease").setInputFiles([
     { name: "lease-page-1.jpg", mimeType: "image/jpeg", buffer: Buffer.from("page one") },
@@ -89,7 +92,8 @@ test("FR-015 one document slot accepts multiple photos and reports the document 
   const received = page.getByTestId("docs-received");
   await expect(received).toContainText("Lease");
   await expect(received.getByRole("listitem")).toHaveCount(1);
-  const raw = await page.evaluate(() => localStorage.getItem("lai.v1.requests") ?? "");
+  // FR-027: the request is held by the mock office store, not on the device.
+  const raw = JSON.stringify(await officeRequests(request, officeSpace));
   expect(raw).toContain("lease-page-1.jpg");
   expect(raw).toContain("lease-page-2.jpg");
 });
@@ -111,12 +115,14 @@ test("FR-016 Retake or replace opens the file picker and replaces only the unrea
   await expect(page.getByTestId("doc-problem-lease")).not.toContainText("lease.jpg");
 });
 
-test("R4 stored request records contain only file metadata, never file contents", async ({ page }) => {
+test("R4 stored request records contain only file metadata, never file contents", async ({ page, request, officeSpace }) => {
   await fillUntilUpload(page, evictionPlan(FAR));
   await upload(page, "lease");
   await page.getByRole("button", { name: "Continue to review" }).click();
   await page.getByRole("button", { name: "Send my request" }).click();
-  const raw = await page.evaluate(() => localStorage.getItem("lai.v1.requests") ?? "");
+  await expect(page.getByTestId("confirmation-number")).toBeVisible();
+  // FR-027: the stored record is in the mock office store.
+  const raw = JSON.stringify(await officeRequests(request, officeSpace));
   expect(raw).toContain("lease.jpg");
   expect(raw).not.toContain("fictional test image");
   expect(raw).not.toMatch(/data:image|base64/);

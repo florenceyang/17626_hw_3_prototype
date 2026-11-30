@@ -100,7 +100,26 @@ No transition leaves `waitingForStaffReview` in the prototype. Staff actions are
 |---|---|---|
 | `nickname` | string, 1–30 characters | Unique in this browser. No password, email, or phone number (R5). |
 | `draft` | HelpRequest (status `draft`) or null | At most one saved draft |
-| `submittedConfirmationNumbers` | string[] | Used for the status screen (FR-020) |
+| ~~`submittedConfirmationNumbers`~~ | removed (A4-CR-4) | Status entries now come from the mock office store (FR-020, FR-027). V2 data with this field is stripped on start-up (R15). |
+
+### StatusEntry (FR-020, FR-027) — held in the mock office store only
+
+| Field | Type | Rules |
+|---|---|---|
+| `confirmationNumber` | string | From the stored HelpRequest |
+| `submittedAt` | ISO string | From the stored HelpRequest |
+| `status` | "Waiting for staff review" | Always (FR-022) |
+
+The account page shows only "`confirmationNumber`: `status`" (US6-AS5).
+
+### Receipt (FR-021, FR-027) — in memory only, while `#/confirmation` is open
+
+| Field | Type | Rules |
+|---|---|---|
+| `confirmationNumber` | string | Assigned by the office store |
+| `callbackMessage` | string | FR-021 |
+| `receivedTypes` | DocumentType[] | Readable document types, no file names |
+| `linkRequested` | boolean | Set by the confirmation screen's account link (R14) |
 
 ### StaffListEntry (FR-023) — a view derived from HelpRequest
 
@@ -111,7 +130,11 @@ No transition leaves `waitingForStaffReview` in the prototype. Staff actions are
 | Not sure | number of answers with `unsure`, plus question prompts or staff-only labels for private answers |
 | Missing documents | labels of `missingDocuments` |
 | Court date | value plus "Reported by applicant, not verified" |
+| Answers | every answer that is not private: prompt and formatted value (FR-027 / US6-AS3) |
+| Documents | each uploaded file: type label, file name, readability |
 | Status | always "Waiting for staff review" |
+
+Rows come from the mock office store and appear only after the mock staff sign-in (FR-023, R13).
 
 The staff list may show that danger was reported, as the urgency reason. It is a staff view, not
 an applicant screen, so FR-011 does not apply to it. It never shows an eligibility decision.

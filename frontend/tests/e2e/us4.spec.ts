@@ -1,5 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import {
+  expect,
+  test,
   TUESDAY_10AM,
   evictionPlan,
   fillUntilUpload,
@@ -7,6 +9,7 @@ import {
   plusDays,
   resetApp,
   reviewAndSubmit,
+  staffSignIn,
   startForm,
   type Plan,
 } from "./helpers";
@@ -29,7 +32,7 @@ test("US4-AS1 / US4-AS2 / US4-AS3 / FR-023 / SC-004 / SC-009 staff list flags ur
   const in8 = await submit(page, evictionPlan(plusDays(TUESDAY_10AM, 8)));
   const dangerUnsure = await submit(page, evictionPlan(plusDays(TUESDAY_10AM, 30), { "Q-DANGER-AFRAID": "unsure" }));
 
-  await page.goto("/#/staff");
+  await staffSignIn(page); // FR-027: rows come from the office store after the mock staff sign-in
   await expect(page.getByTestId("mock-banner")).toBeVisible();
   await expect(page.getByTestId("staff-row")).toHaveCount(3);
   const row = (n: string) => page.locator(`[data-testid="staff-row"][data-confirmation="${n}"]`);
@@ -62,4 +65,23 @@ test("US4-AS5 the staff list is labeled a mock, shows no eligibility decision, a
   await expect(page.getByTestId("quick-exit")).toHaveCount(0);
   const text = (await page.locator("body").innerText()).toLowerCase();
   for (const w of ["qualify", "eligible", "approved", "denied", "accepted"]) expect(text).not.toContain(w);
+  await staffSignIn(page);
+  await expect(page.getByTestId("mock-banner")).toBeVisible();
+  await expect(page.getByTestId("quick-exit")).toHaveCount(0);
+});
+
+test("US4-AS6 / FR-023 without the mock staff sign-in the list shows a prompt and no rows; with it, rows from the office store", async ({ page }) => {
+  await fixTime(page, TUESDAY_10AM);
+  await resetApp(page);
+  const number = await submit(page, evictionPlan(plusDays(TUESDAY_10AM, 30)));
+  await page.goto("/#/staff");
+  await expect(page.getByTestId("staff-signin")).toBeVisible();
+  await expect(page.getByTestId("staff-signin")).toContainText("Mock staff sign-in");
+  await expect(page.getByTestId("staff-row")).toHaveCount(0);
+  await page.getByTestId("staff-code").fill("wrong-code");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toContainText("That staff code is not right.");
+  await expect(page.getByTestId("staff-row")).toHaveCount(0);
+  await staffSignIn(page);
+  await expect(page.locator(`[data-testid="staff-row"][data-confirmation="${number}"]`)).toHaveCount(1);
 });

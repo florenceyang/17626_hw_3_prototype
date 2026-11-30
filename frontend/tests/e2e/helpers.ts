@@ -1,6 +1,76 @@
-import { expect, type Page } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
+import type { HelpRequest } from "../../src/types";
 
 // T015 (R2, SC-006). Fictional data only.
+
+// T066 (R16): every test gets its own partition of the shared mock office store, so parallel tests never
+// see each other's requests. The header is set on the test's browser context; a second context standing in
+// for the office computer must use the same `officeSpace`.
+export const MOCK_STAFF_CODE = "demo-staff";
+
+export const test = base.extend<{ officeSpace: string }>({
+  officeSpace: async ({}, use, testInfo) => {
+    await use(`t-${testInfo.testId}-r${testInfo.repeatEachIndex}-${testInfo.retry}`);
+  },
+  context: async ({ context, officeSpace }, use) => {
+    await context.setExtraHTTPHeaders({ "x-office-space": officeSpace });
+    await use(context);
+  },
+});
+export { expect };
+
+/** Opens #/staff and uses the mock staff sign-in (US4-AS6, R13). */
+export async function staffSignIn(page: Page): Promise<void> {
+  await page.goto("/#/staff");
+  await page.getByTestId("staff-code").fill(MOCK_STAFF_CODE);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Requests waiting for staff review" })).toBeVisible();
+}
+
+/** Reads the office store directly, as staff, for this test's space. */
+export async function officeRequests(request: APIRequestContext, officeSpace: string): Promise<HelpRequest[]> {
+  const res = await request.post("/api/office", {
+    data: { action: "list" },
+    headers: { "x-staff-code": MOCK_STAFF_CODE, "x-office-space": officeSpace },
+  });
+  expect(res.status()).toBe(200);
+  return (await res.json()).requests;
+}
+
+/**
+ * US6-AS1 (AC-1): every browser storage area of the app's origin, as one JSON string:
+ * localStorage, sessionStorage, IndexedDB (all stores' records), Cache Storage (keys and URLs), and cookies.
+ */
+export async function dumpStorage(page: Page, context: BrowserContext = page.context()): Promise<{ json: string; localKeys: string[] }> {
+  const web = await page.evaluate(async () => {
+    const area = (s: Storage) => Object.fromEntries(Object.keys(s).map((k) => [k, s.getItem(k)]));
+    const idb: Record<string, Record<string, unknown[]>> = {};
+    const dbs = indexedDB.databases ? await indexedDB.databases() : [];
+    for (const info of dbs) {
+      if (!info.name) continue;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open(info.name!);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      idb[info.name] = {};
+      for (const store of Array.from(db.objectStoreNames)) {
+        idb[info.name][store] = await new Promise<unknown[]>((resolve, reject) => {
+          const req = db.transaction(store).objectStore(store).getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      db.close();
+    }
+    const cacheNames = "caches" in window ? await caches.keys() : [];
+    const cacheEntries: Record<string, string[]> = {};
+    for (const name of cacheNames) cacheEntries[name] = (await (await caches.open(name)).keys()).map((r) => r.url);
+    return { localStorage: area(localStorage), sessionStorage: area(sessionStorage), indexedDB: idb, cacheEntries };
+  });
+  const cookies = await context.cookies();
+  return { json: JSON.stringify({ ...web, cookies }), localKeys: Object.keys(web.localStorage) };
+}
 
 export const ELIGIBILITY_WORDS = ["qualify", "eligible", "approved", "denied", "accepted"];
 
