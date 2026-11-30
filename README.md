@@ -72,18 +72,46 @@ reflection. Supporting documents:
 
 # Roles and Responsbilities
 
-1. Florence (steps 3-4, 6)
+1. Florence
 
+#### Assignment 3
+
+- (steps 3-4, 6)
 - v1 prototype + reflection
 - requirements traceability matrix + observations
 - sections 1 and 2 in learning-log.md
 
-2. Malak (steps 5,6)
+#### Assignment 4
 
+- repo setup (v2 branch + a4 kit setup)
+- step 1 - drafted request analysis
+- step 2 - documented ranking decisions + tradeoffs
+- helped update step 3 (quality-requirement.md)
+- steps 4,5 - living spec mode
+- step 6 - learning log sections contributed (specified directly in learning log file)
+
+2. Malak
+
+#### Assignment 3
+
+- (steps 5,6)
 - v2 prototype + reflection
-- sections 3 and 4 in learning-log.md
 
-3. Together (steps 1 and 2)
+* sections 3 and 4 in learning-log.md
 
+#### Assignment 4
+
+- step 3 - drafted quality-requirement.md
+- <TBD>
+
+3. Together
+
+#### Assignment 3
+
+- (steps 1 and 2)
 - combine goal model
 - discuss tradeoffs / decisions for resolving requirements
+
+#### Assignment 4
+
+- step 2 discussion
