@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MockBanner } from "../components/MockBanner";
 import { navigate } from "../router";
-import { createAccount, logIn, statusesFor } from "../state/accounts";
+import { createAccount, logIn, statusesFor, statusesFromOffice } from "../state/accounts";
 import { useIntake } from "../state/intakeStore";
 
 // T055: simulated account (FR-018–FR-020, FR-026, R5). Nickname only: no password, email, or phone.
@@ -74,7 +74,13 @@ export function Account() {
     );
   }
 
-  const statuses = statusesFor(loggedInNickname);
+  const [statuses, setStatuses] = useState<{ confirmationNumber: string; status: string }[]>(() =>
+    statusesFor(loggedInNickname),
+  );
+  useEffect(() => {
+    // Feature 002: refresh status from the off-device office store (FR-029).
+    void statusesFromOffice(loggedInNickname).then(setStatuses);
+  }, [loggedInNickname]);
   return (
     <section className="account">
       <MockBanner />

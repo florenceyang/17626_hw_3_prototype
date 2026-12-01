@@ -1,5 +1,7 @@
 // Plain-language screen text (FR-002, FR-021, FR-026, G-155, G-157, G-323).
 // Applicant-facing text must never state or imply an eligibility outcome (FR-022, SC-006).
+// Feature 002 (specs/002-cr4-off-device-privacy) adds the `submit`, `staff`,
+// and `confirmation.doNotStoreNotice` entries (FR-030, FR-031, FR-029).
 
 export const COPY = {
   welcome: {
@@ -16,11 +18,29 @@ export const COPY = {
     title: "We have your request",
     numberPurpose:
       "This is your confirmation number. Keep it. If you call us, give this number so we can find your request quickly.",
+    // FR-030: shown once on this device and never again.
+    doNotStoreNotice: "Write this number down. It will not be shown again on this device.",
     docsTitle: "Documents we received",
     none: "None",
     statusTitle: "What happens next",
     status: "Waiting for staff review",
     statusExplain: "A person on our staff will read your request. Nothing is decided by a computer.",
+  },
+  submit: {
+    // FR-031: shown when the office store does not acknowledge the request.
+    retryTitle: "Your request did not go through.",
+    retryBody:
+      "Your answers are still here on this screen. Nothing was saved on this device. Press Try again to send once more.",
+  },
+  staff: {
+    // FR-029: sign-in gate on #/staff.
+    signInTitle: "Staff sign-in",
+    signInHint:
+      "Enter the staff code to see requests. The code is in the prototype's README. This is a mock — there is no real account.",
+    signInButton: "Sign in",
+    badCode: "That is not the staff code for this prototype.",
+    signOut: "Sign out",
+    emptyGated: "Sign in with the staff code to see requests.",
   },
   mockBanner: "Simulated for this prototype. Do not enter real information.",
   leaveWarning: "If you leave now, your answers will not be saved.",

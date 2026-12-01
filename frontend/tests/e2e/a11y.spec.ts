@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { TUESDAY_10AM, evictionPlan, fillUntilUpload, fixTime, plusDays, resetApp, startForm } from "./helpers";
+import { TUESDAY_10AM, evictionPlan, fillUntilUpload, fixTime, plusDays, resetApp, signInAsStaff, startForm } from "./helpers";
 
 // T058 (R10, G-155): no serious or critical accessibility violations on any screen.
 
@@ -25,6 +25,9 @@ test("R10 accessibility scan of every screen", async ({ page }) => {
   await page.goto("/#/account");
   await expectAccessible(page, "account");
   await page.goto("/#/staff");
+  // Feature 002 (FR-029): staff list is behind a sign-in; scan both the gate and the list.
+  await expectAccessible(page, "staff-gate");
+  await signInAsStaff(page);
   await expectAccessible(page, "staff");
 });
 

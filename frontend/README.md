@@ -4,10 +4,18 @@ A phone-first prototype of an online intake form for a legal aid office. It cove
 `specs/001-legal-aid-intake-form/` (spec, plan, tasks) and goal G-400 in
 `goal-models/v1_prototype_goal_model.py`.
 
-**Everything is fictional and stays in your browser.**
-- There is no server, no real login, and no network calls (Constitution Principle IV).
-- Submitted requests and mock accounts are kept in `localStorage`.
-- Uploaded files are never stored; only metadata (type, name, size, and simulated readability) is kept.
+**Everything is fictional.**
+- Mock accounts (nickname + status entries) are kept in `localStorage`.
+- **Feature 002 (CR-4):** submitted requests are no longer stored on the device.
+  They live in a mock office store served by the dev/preview server at
+  `/api/office/requests` (see `specs/002-cr4-off-device-privacy/`). On a hosted
+  deployment the same contract is served by `api/office/requests.ts` as a
+  serverless function. The data is held in process memory; it resets on
+  restart or cold start. This is a prototype.
+- The staff list at `/#/staff` is behind a mock staff sign-in. **Staff code:
+  `STAFF-2026`** (prototype only, published here for grading).
+- Uploaded files are never stored; only metadata (type, name, size, and
+  simulated readability) is kept.
 - Use made-up information only.
 
 ## Run it
@@ -27,7 +35,9 @@ npm run dev                       # http://localhost:5173
 | Mock account (save, resume, status) | http://localhost:5173/#/account |
 | Mock staff list | http://localhost:5173/#/staff |
 
-The staff list has a **Clear prototype data** button that resets the stored requests and accounts.
+After the staff sign-in, the staff list has a **Clear prototype data** button that
+empties the mock office store and the local accounts, and a **Sign out** link
+that re-locks the staff list.
 Applicants can select multiple photos for a document type and save progress from the upload and
 review screens. After submitting anonymously, they can create or log in to a mock account to check
 the request's status. Quick exit clears the current session; a draft previously saved to an account

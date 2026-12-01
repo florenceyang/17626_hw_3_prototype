@@ -2,14 +2,17 @@ import { useEffect, useRef } from "react";
 import { OFFICE } from "../config/office";
 import { useIntake } from "../state/intakeStore";
 import { leaveTo } from "../state/navigation";
+import { lockStaff } from "../state/staffAuth";
 
 // T035: quick exit (FR-003, G-71) and help contact (FR-008, G-147) on every applicant screen.
+// Feature 002: quick exit additionally re-locks the staff list (spec.md §1.3 bullet 4).
 export function SafetyBar() {
   const { reset } = useIntake();
   const escTimes = useRef<number[]>([]);
 
   const quickExit = () => {
     reset(); // clear all in-memory answers first
+    lockStaff();
     leaveTo(OFFICE.quickExitUrl);
   };
 

@@ -3,12 +3,17 @@ import { DOCUMENT_RULES_BY_TYPE } from "../config/documents";
 import { navigate } from "../router";
 import { useIntake } from "../state/intakeStore";
 
-// T032/T047: FR-021 (number and its purpose, documents received, callback), FR-022 (no eligibility outcome),
-// FR-011 (no private answers are shown here at all).
+// T032/T047 + Feature 002:
+// - FR-021 confirmation number and its purpose, documents received, callback.
+// - FR-022 no eligibility outcome.
+// - FR-011 no private answers shown here.
+// - FR-028 only the in-memory receipt is read; reloads and direct navigation
+//   show "No request to show" because the receipt is not persisted.
+// - FR-030 adds the "will not be shown again on this device" instruction.
 export function Confirmation() {
-  const { lastSubmitted: request, loggedInNickname } = useIntake().state;
+  const { receipt, loggedInNickname } = useIntake().state;
 
-  if (!request) {
+  if (!receipt) {
     return (
       <section>
         <h1>No request to show</h1>
@@ -19,9 +24,7 @@ export function Confirmation() {
     );
   }
 
-  const receivedTypes = [
-    ...new Set(request.documents.filter((d) => d.readability === "readable").map((d) => d.type)),
-  ];
+  const receivedTypes = receipt.documentsReceived;
 
   return (
     <section className="confirmation">
@@ -29,14 +32,18 @@ export function Confirmation() {
 
       <div className="card">
         <p className="conf-number" data-testid="confirmation-number">
-          {request.confirmationNumber}
+          {receipt.confirmationNumber}
         </p>
         <p>{COPY.confirmation.numberPurpose}</p>
+        {/* FR-030 */}
+        <p className="notice" data-testid="confirmation-do-not-store">
+          {COPY.confirmation.doNotStoreNotice}
+        </p>
       </div>
 
       <h2>When we will call</h2>
       <p className="callback" data-testid="callback">
-        {request.callbackMessage}
+        {receipt.callbackMessage}
       </p>
 
       <h2>{COPY.confirmation.docsTitle}</h2>
@@ -46,7 +53,7 @@ export function Confirmation() {
         ) : (
           <ul>
             {receivedTypes.map((type) => (
-              <li key={type}>{DOCUMENT_RULES_BY_TYPE[type].label}</li>
+              <li key={type}>{DOCUMENT_RULES_BY_TYPE[type]?.label ?? type}</li>
             ))}
           </ul>
         )}

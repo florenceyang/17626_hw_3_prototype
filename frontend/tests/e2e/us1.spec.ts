@@ -14,6 +14,7 @@ import {
   plusDays,
   resetApp,
   reviewAndSubmit,
+  signInAsStaff,
   startForm,
 } from "./helpers";
 
@@ -140,6 +141,8 @@ test("US1-AS8 / FR-013 the unverified court-date label is staff-only", async ({ 
   await expect(page.getByTestId("review-Q-NOTICE-DATE")).not.toContainText("Reported by applicant, not verified");
   await page.getByRole("button", { name: "Send my request" }).click();
   await page.goto("/#/staff");
+  // Feature 002 (FR-029): the staff list is behind a mock sign-in.
+  await signInAsStaff(page);
   await expect(page.getByTestId("staff-court").first()).toContainText("Reported by applicant, not verified");
 });
 

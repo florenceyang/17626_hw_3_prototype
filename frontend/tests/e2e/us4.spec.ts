@@ -7,6 +7,7 @@ import {
   plusDays,
   resetApp,
   reviewAndSubmit,
+  signInAsStaff,
   startForm,
   type Plan,
 } from "./helpers";
@@ -31,6 +32,8 @@ test("US4-AS1 / US4-AS2 / US4-AS3 / FR-023 / SC-004 / SC-009 staff list flags ur
 
   await page.goto("/#/staff");
   await expect(page.getByTestId("mock-banner")).toBeVisible();
+  // Feature 002 (FR-029): sign in first.
+  await signInAsStaff(page);
   await expect(page.getByTestId("staff-row")).toHaveCount(3);
   const row = (n: string) => page.locator(`[data-testid="staff-row"][data-confirmation="${n}"]`);
 

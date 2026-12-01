@@ -23,9 +23,28 @@ export function plusDays(isoInNewYork: string, days: number): string {
 
 export async function resetApp(page: Page): Promise<void> {
   await page.goto("/#/");
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    try {
+      sessionStorage.clear();
+    } catch {
+      /* ignore */
+    }
+  });
+  // Feature 002 (CR-4): also empty the off-device mock office store so no
+  // request leaks between tests.
+  await page.request.delete("/api/office/requests").catch(() => undefined);
   await page.goto("/#/");
   await page.reload();
+}
+
+/**
+ * Feature 002 (CR-4): pass the mock staff sign-in on #/staff. Expects the page
+ * to already be on #/staff.
+ */
+export async function signInAsStaff(page: Page): Promise<void> {
+  await page.getByTestId("staff-code").fill("STAFF-2026");
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 export async function startForm(page: Page): Promise<void> {

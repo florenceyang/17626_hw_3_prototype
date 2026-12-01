@@ -1,8 +1,12 @@
 import { COPY } from "../config/copy";
 import type { HelpRequest } from "../types";
+import { listOfficeRequests } from "./officeStore";
 import { loadAccounts, saveAccounts } from "./storage";
 
 // Simulated, nickname-only accounts (FR-018, FR-020, R5). No password, email, or phone.
+// Feature 002: `statusesFor` continues to read the local list of confirmation
+// numbers (which contain no answers, FR-027), and `statusesFromOffice` refreshes
+// each item's status from the off-device office store (FR-020 preserved).
 // Open issues K13 and K14 may change this design.
 
 export type Result = { ok: true } | { ok: false; error: string };
@@ -58,5 +62,32 @@ export function statusesFor(nickname: string): { confirmationNumber: string; sta
   return (account?.submittedConfirmationNumbers ?? []).map((confirmationNumber) => ({
     confirmationNumber,
     status: COPY.confirmation.status,
+  }));
+}
+
+/**
+ * Feature 002 (FR-029): refresh status entries against the off-device office
+ * store. The returned list contains only the confirmation number and the
+ * current status; it never contains any answer, date or document metadata
+ * (FR-027). Confirmation numbers the store does not know are returned with
+ * "Not available from this device".
+ */
+export async function statusesFromOffice(
+  nickname: string,
+): Promise<{ confirmationNumber: string; status: string }[]> {
+  const local = statusesFor(nickname);
+  if (local.length === 0) return [];
+  let known = new Map<string, boolean>();
+  try {
+    const items = await listOfficeRequests();
+    known = new Map(items.map((r) => [r.confirmationNumber ?? "", r.status === "waitingForStaffReview"]));
+  } catch {
+    // Fall through: local list, default status.
+  }
+  return local.map((s) => ({
+    confirmationNumber: s.confirmationNumber,
+    status: known.has(s.confirmationNumber)
+      ? COPY.confirmation.status
+      : "Not available from this device",
   }));
 }

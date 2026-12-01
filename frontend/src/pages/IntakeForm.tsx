@@ -17,7 +17,7 @@ import { QUESTIONS_BY_ID } from "../config/questions";
 // the upload step (FR-015–FR-017), then review and submit. Steps never touch browser history (R3).
 export function IntakeForm() {
   const intake = useIntake();
-  const { draft, step, savedMessage } = intake.state;
+  const { draft, step, savedMessage, submitStatus, submitError } = intake.state;
   const [leaving, setLeaving] = useState(false);
   const [showSafetyNotice, setShowSafetyNotice] = useState(false);
 
@@ -110,15 +110,45 @@ export function IntakeForm() {
   if (step === "review") {
     const urgent = preview();
     const missing = missingDocuments(requiredDocuments(draft.problemType, draft.answers, urgent), draft.documents);
+    // FR-031: submit failures surface as a plain retry notice; the draft stays
+    // in memory and the id is preserved, so retrying never duplicates.
+    const submitNotice =
+      submitStatus === "error" ? (
+        <div className="notice warn" role="alert" data-testid="submit-error">
+          <strong>{COPY.submit.retryTitle}</strong>
+          <p>{COPY.submit.retryBody}</p>
+          {submitError && <p className="muted">{submitError}</p>}
+          <button
+            type="button"
+            className="primary"
+            data-testid="submit-retry"
+            onClick={() => {
+              void intake.submit();
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null;
+    const submittingNotice =
+      submitStatus === "submitting" ? (
+        <p className="notice" role="status" data-testid="submit-progress">
+          Sending…
+        </p>
+      ) : null;
     return (
       <>
         {safetyNotice}
+        {submitNotice}
+        {submittingNotice}
         <ReviewStep
           draft={draft}
           questions={questions}
           missing={missing}
           onBack={back}
-          onSubmit={intake.submit}
+          onSubmit={() => {
+            void intake.submit();
+          }}
           onSaveLater={intake.saveLater}
           savedMessage={savedMessage}
         />

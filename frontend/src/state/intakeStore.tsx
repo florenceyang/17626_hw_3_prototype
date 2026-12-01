@@ -10,30 +10,44 @@ import { navigate } from "../router";
 import type { Answer, AnswerValue, Answers, HelpRequest, ProblemType, UploadedDocument } from "../types";
 import { addSubmitted, loadDraft, saveDraft } from "./accounts";
 import { now } from "./clock";
-import { loadRequests, saveRequest } from "./storage";
+import { OfficeStoreError, submitToOffice, type OfficeReceipt } from "./officeStore";
 
-// T013 in-memory intake store. The anonymous draft lives only in memory (R4):
-// nothing here writes a draft to storage unless the applicant is logged in to a mock account.
+// T013 in-memory intake store.
+//
+// Feature 001: the anonymous draft lives only in memory (R4); drafts of
+// logged-in applicants may be persisted to `localStorage` via accounts.
+//
+// Feature 002 (specs/002-cr4-off-device-privacy, FR-027/FR-028/FR-031):
+// submission goes to an off-device mock office store; this module keeps
+// only a minimal `receipt` in memory for the Confirmation screen. Nothing
+// about the submitted request is written to browser storage.
 
 export type StepKey = `q:${string}` | "private-gate" | "upload" | "review";
+
+export type SubmitStatus = "idle" | "submitting" | "error";
 
 export interface IntakeState {
   draft: HelpRequest | null;
   step: StepKey | null;
   loggedInNickname: string | null;
-  lastSubmitted: HelpRequest | null;
+  /** Minimal, in-memory receipt for the open Confirmation screen (FR-028). */
+  receipt: OfficeReceipt | null;
   /** The applicant chose "Save and finish later" while logged out (FR-019). */
   pendingSave: boolean;
   savedMessage: string | null;
+  submitStatus: SubmitStatus;
+  submitError: string | null;
 }
 
 const INITIAL: IntakeState = {
   draft: null,
   step: null,
   loggedInNickname: null,
-  lastSubmitted: null,
+  receipt: null,
   pendingSave: false,
   savedMessage: null,
+  submitStatus: "idle",
+  submitError: null,
 };
 
 function newDraft(): HelpRequest {
@@ -87,13 +101,16 @@ type Action =
   | { type: "next" }
   | { type: "back" }
   | { type: "setDocuments"; documents: UploadedDocument[] }
-  | { type: "submitted"; request: HelpRequest }
+  | { type: "submitStart" }
+  | { type: "submitSuccess"; receipt: OfficeReceipt }
+  | { type: "submitFail"; error: string }
   | { type: "discardDraft" }
   | { type: "reset" }
   | { type: "login"; nickname: string; savedDraft: HelpRequest | null }
   | { type: "logout" }
   | { type: "pendingSave"; value: boolean }
-  | { type: "savedMessage"; value: string | null };
+  | { type: "savedMessage"; value: string | null }
+  | { type: "clearReceipt" };
 
 function move(state: IntakeState, delta: 1 | -1): IntakeState {
   if (!state.draft || !state.step) return state;
@@ -107,7 +124,15 @@ function reducer(state: IntakeState, action: Action): IntakeState {
   switch (action.type) {
     case "start": {
       const draft = newDraft();
-      return { ...state, draft, step: buildSteps(draft)[0], lastSubmitted: null, savedMessage: null };
+      return {
+        ...state,
+        draft,
+        step: buildSteps(draft)[0],
+        receipt: null,
+        savedMessage: null,
+        submitStatus: "idle",
+        submitError: null,
+      };
     }
     case "answer": {
       if (!state.draft) return state;
@@ -130,8 +155,23 @@ function reducer(state: IntakeState, action: Action): IntakeState {
       return move(state, -1);
     case "setDocuments":
       return state.draft ? { ...state, draft: { ...state.draft, documents: action.documents } } : state;
-    case "submitted":
-      return { ...state, draft: null, step: null, lastSubmitted: action.request, pendingSave: false, savedMessage: null };
+    case "submitStart":
+      return { ...state, submitStatus: "submitting", submitError: null };
+    case "submitSuccess":
+      // Erase the draft from memory and keep only the receipt (FR-028).
+      return {
+        ...state,
+        draft: null,
+        step: null,
+        receipt: action.receipt,
+        pendingSave: false,
+        savedMessage: null,
+        submitStatus: "idle",
+        submitError: null,
+      };
+    case "submitFail":
+      // FR-031: keep the draft in memory so the applicant can retry.
+      return { ...state, submitStatus: "error", submitError: action.error };
     case "discardDraft":
       return { ...state, draft: null, step: null, pendingSave: false, savedMessage: null };
     case "reset":
@@ -149,6 +189,8 @@ function reducer(state: IntakeState, action: Action): IntakeState {
       return { ...state, pendingSave: action.value };
     case "savedMessage":
       return { ...state, savedMessage: action.value };
+    case "clearReceipt":
+      return { ...state, receipt: null };
   }
 }
 
@@ -165,13 +207,14 @@ interface IntakeApi {
   next: () => void;
   back: () => void;
   setDocuments: (documents: UploadedDocument[]) => void;
-  submit: () => void;
+  submit: () => Promise<void>;
   discardDraft: () => void;
   reset: () => void;
   saveLater: () => void;
   completeLogin: (nickname: string) => void;
   logout: () => void;
   cancelPendingSave: () => void;
+  clearReceipt: () => void;
 }
 
 const IntakeContext = createContext<IntakeApi | null>(null);
@@ -179,33 +222,43 @@ const IntakeContext = createContext<IntakeApi | null>(null);
 export function IntakeProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL);
 
-  const submit = useCallback(() => {
+  const submit = useCallback(async () => {
     if (!state.draft) return;
     const submittedAt = now();
     const answers = visibleAnswers(state.draft);
     const urgent = computeUrgency(answers, submittedAt, OFFICE);
     const required = requiredDocuments(state.draft.problemType, answers, urgent);
-    const existing = loadRequests()
-      .map((r) => r.confirmationNumber)
-      .filter((n): n is string => Boolean(n));
+    // The confirmation number is generated client-side so a retry of the same
+    // draft id produces the same request body, keeping POST idempotent.
+    const existingNumbers = state.draft.confirmationNumber ? [state.draft.confirmationNumber] : [];
+    const confirmationNumber =
+      state.draft.confirmationNumber ?? newConfirmationNumber(submittedAt, existingNumbers, OFFICE.timeZone);
     const request: HelpRequest = {
       ...state.draft,
       answers,
       urgent,
       missingDocuments: missingDocuments(required, state.draft.documents),
       callbackMessage: callbackMessage(urgent, submittedAt, OFFICE),
-      confirmationNumber: newConfirmationNumber(submittedAt, existing, OFFICE.timeZone),
+      confirmationNumber,
       status: "waitingForStaffReview",
       ownerNickname: state.loggedInNickname,
       submittedAt: submittedAt.toISOString(),
     };
-    saveRequest(request);
-    if (state.loggedInNickname) {
-      addSubmitted(state.loggedInNickname, request.confirmationNumber!);
-      saveDraft(state.loggedInNickname, null);
+    dispatch({ type: "submitStart" });
+    try {
+      const receipt = await submitToOffice(request);
+      if (state.loggedInNickname) {
+        addSubmitted(state.loggedInNickname, receipt.confirmationNumber);
+        saveDraft(state.loggedInNickname, null);
+      }
+      dispatch({ type: "submitSuccess", receipt });
+      navigate("confirmation");
+    } catch (error) {
+      const message = error instanceof OfficeStoreError ? error.message : "unknown error";
+      // Keep the enriched request on the draft so a retry sends the same id
+      // and the same confirmation number (FR-031 no duplicate).
+      dispatch({ type: "submitFail", error: message });
     }
-    dispatch({ type: "submitted", request });
-    navigate("confirmation");
   }, [state.draft, state.loggedInNickname]);
 
   const saveLater = useCallback(() => {
@@ -225,13 +278,14 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
         saveDraft(nickname, state.draft);
         dispatch({ type: "pendingSave", value: false });
       }
-      if (!state.draft && state.lastSubmitted?.confirmationNumber) {
-        saveRequest({ ...state.lastSubmitted, ownerNickname: nickname });
-        addSubmitted(nickname, state.lastSubmitted.confirmationNumber);
+      // Attach the just-submitted receipt to the account (confirmation number
+      // only; no answers). FR-027.
+      if (!state.draft && state.receipt?.confirmationNumber) {
+        addSubmitted(nickname, state.receipt.confirmationNumber);
       }
       dispatch({ type: "login", nickname, savedDraft: state.draft ? null : loadDraft(nickname) });
     },
-    [state.draft, state.pendingSave, state.lastSubmitted],
+    [state.draft, state.pendingSave, state.receipt],
   );
 
   const api = useMemo<IntakeApi>(
@@ -249,6 +303,7 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
       completeLogin,
       logout: () => dispatch({ type: "logout" }),
       cancelPendingSave: () => dispatch({ type: "pendingSave", value: false }),
+      clearReceipt: () => dispatch({ type: "clearReceipt" }),
     }),
     [state, submit, saveLater, completeLogin],
   );
