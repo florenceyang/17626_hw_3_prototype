@@ -89,9 +89,11 @@ test("FR-015 one document slot accepts multiple photos and reports the document 
   const received = page.getByTestId("docs-received");
   await expect(received).toContainText("Lease");
   await expect(received.getByRole("listitem")).toHaveCount(1);
-  const raw = await page.evaluate(() => localStorage.getItem("lai.v1.requests") ?? "");
-  expect(raw).toContain("lease-page-1.jpg");
-  expect(raw).toContain("lease-page-2.jpg");
+  // Feature 002 (FR-029): submitted documents live in the off-device office
+  // store, not in `localStorage`. Read via the store's GET endpoint.
+  const stored = await (await page.request.get("/api/office/requests")).text();
+  expect(stored).toContain("lease-page-1.jpg");
+  expect(stored).toContain("lease-page-2.jpg");
 });
 
 test("FR-016 Retake or replace opens the file picker and replaces only the unreadable file", async ({ page }) => {
@@ -116,8 +118,13 @@ test("R4 stored request records contain only file metadata, never file contents"
   await upload(page, "lease");
   await page.getByRole("button", { name: "Continue to review" }).click();
   await page.getByRole("button", { name: "Send my request" }).click();
-  const raw = await page.evaluate(() => localStorage.getItem("lai.v1.requests") ?? "");
-  expect(raw).toContain("lease.jpg");
-  expect(raw).not.toContain("fictional test image");
-  expect(raw).not.toMatch(/data:image|base64/);
+  await expect(page.getByTestId("confirmation-number")).toBeVisible();
+  // Feature 002 (FR-027, FR-029): applicant-visible behavior unchanged — no
+  // file contents are ever persisted. V2 asserted against `lai.v1.requests` in
+  // `localStorage`; after CR-4 the submitted record lives in the off-device
+  // office store. The assertion ("only metadata, never bytes") still holds.
+  const stored = await (await page.request.get("/api/office/requests")).text();
+  expect(stored).toContain("lease.jpg");
+  expect(stored).not.toContain("fictional test image");
+  expect(stored).not.toMatch(/data:image|base64/);
 });

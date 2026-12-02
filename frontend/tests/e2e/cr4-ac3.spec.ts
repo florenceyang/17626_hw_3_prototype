@@ -23,11 +23,8 @@ async function submitOnce(page: import("@playwright/test").Page) {
   await resetApp(page);
   await startForm(page);
   await fillUntilUpload(page, scenario);
-  await page.getByTestId("upload-step").locator('input[type="file"]').first().setInputFiles({
-    name: SENTINEL_FILE,
-    mimeType: "image/jpeg",
-    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
-  });
+  // No upload: AC-3 verifies that the staff list correctly reports the
+  // *missing* documents (FR-017) as seen from a different device.
   await reviewAndSubmit(page);
   return (await page.getByTestId("confirmation-number").textContent())!.trim();
 }

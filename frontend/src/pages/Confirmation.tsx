@@ -11,7 +11,8 @@ import { useIntake } from "../state/intakeStore";
 //   show "No request to show" because the receipt is not persisted.
 // - FR-030 adds the "will not be shown again on this device" instruction.
 export function Confirmation() {
-  const { receipt, loggedInNickname } = useIntake().state;
+  const intake = useIntake();
+  const { receipt, loggedInNickname } = intake.state;
 
   if (!receipt) {
     return (

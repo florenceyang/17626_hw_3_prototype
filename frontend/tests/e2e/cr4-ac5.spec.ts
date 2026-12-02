@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TUESDAY_10AM, evictionPlan, fillUntilUpload, fixTime, plusDays, resetApp, reviewAndSubmit, startForm } from "./helpers";
+// (startForm waits for the first question to be visible; see helpers.ts.)
 
 // Feature 002 (specs/002-cr4-off-device-privacy):
 // AC-5 / FR-027 / SC-014 — for a logged-in applicant, the submitted
@@ -46,7 +47,7 @@ test("FR-027 / SC-014 AC-5 a logged-in applicant's submitted answers never touch
 
   // Fill the form logged in, submit.
   await page.goto("/#/");
-  await page.getByRole("button", { name: "Start" }).click();
+  await startForm(page);
   await fillUntilUpload(page, SCENARIO);
   await page.getByTestId("upload-step").locator('input[type="file"]').first().setInputFiles({
     name: SENTINEL_FILE,

@@ -12,6 +12,20 @@ export function Account() {
   const [nickname, setNickname] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  // Hooks must run in the same order on every render. These two are used only
+  // when logged in, but we declare them here so the early-return below cannot
+  // change the hook order (rules of hooks).
+  const [statuses, setStatuses] = useState<{ confirmationNumber: string; status: string }[]>([]);
+  useEffect(() => {
+    if (!loggedInNickname) {
+      setStatuses([]);
+      return;
+    }
+    // Seed with the local list immediately, then refresh from the off-device
+    // office store (Feature 002, FR-029).
+    setStatuses(statusesFor(loggedInNickname));
+    void statusesFromOffice(loggedInNickname).then(setStatuses);
+  }, [loggedInNickname]);
 
   const finish = (result: { ok: boolean; error?: string }) => {
     if (!result.ok) return setError(result.error ?? "Something went wrong.");
@@ -74,13 +88,6 @@ export function Account() {
     );
   }
 
-  const [statuses, setStatuses] = useState<{ confirmationNumber: string; status: string }[]>(() =>
-    statusesFor(loggedInNickname),
-  );
-  useEffect(() => {
-    // Feature 002: refresh status from the off-device office store (FR-029).
-    void statusesFromOffice(loggedInNickname).then(setStatuses);
-  }, [loggedInNickname]);
   return (
     <section className="account">
       <MockBanner />

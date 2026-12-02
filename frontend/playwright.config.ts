@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 5173);
-const baseURL = `http://127.0.0.1:${port}`;
+// Use localhost (not 127.0.0.1) so IPv4/IPv6-only resolution matches whatever
+// Vite binds to on the host (macOS resolves localhost to ::1).
+const baseURL = `http://localhost:${port}`;
 
 // R2, R10: one phone-sized Chromium project; tests are named by US#-AS# / FR-### IDs.
 // Feature 002 (CR-4): the dev server now holds the mock office store in a

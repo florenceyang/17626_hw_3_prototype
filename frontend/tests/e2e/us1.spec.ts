@@ -140,6 +140,8 @@ test("US1-AS8 / FR-013 the unverified court-date label is staff-only", async ({ 
   await expect(page.getByTestId("review-Q-COURT-DATE")).not.toContainText("Reported by applicant, not verified");
   await expect(page.getByTestId("review-Q-NOTICE-DATE")).not.toContainText("Reported by applicant, not verified");
   await page.getByRole("button", { name: "Send my request" }).click();
+  // Feature 002: submit is async; wait for the receipt to render before leaving.
+  await expect(page.getByTestId("confirmation-number")).toBeVisible();
   await page.goto("/#/staff");
   // Feature 002 (FR-029): the staff list is behind a mock sign-in.
   await signInAsStaff(page);
