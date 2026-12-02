@@ -11,20 +11,30 @@ import { IntakeProvider, useIntake } from "./state/intakeStore";
 // T011/T051: hash routes from contracts/ui-screens.md. The staff list is a staff view, so it has no SafetyBar.
 function Routes() {
   const route = useRoute();
+  const intake = useIntake();
+  const previousRoute = useRef(route);
+
+  // Keep the receipt alive while the applicant is still inside the submission
+  // flow (confirmation or linking the request to an account). Clear it the
+  // moment they move to welcome, form, or the staff view.
+  useEffect(() => {
+    if (
+      previousRoute.current === "confirmation" &&
+      route !== "confirmation" &&
+      route !== "account"
+    ) {
+      intake.clearReceipt();
+    }
+    previousRoute.current = route;
+  }, [route, intake]);
+
   switch (route) {
     case "form":
       return (
         <Layout applicant>
           <IntakeForm />
         </Layout>
-    // Keep the receipt alive while the applicant is still inside the submission
-    // flow (confirmation or linking the request to an account). Clear it the
-    // moment they move to welcome, form, or the staff view.
-    if (
-      previousRoute.current === "confirmation" &&
-      route !== "confirmation" &&
-      route !== "account"
-    ) {
+      );
     case "confirmation":
       return (
         <Layout applicant>
