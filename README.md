@@ -59,6 +59,42 @@ reflection. Supporting documents:
 - Goal model decisions: [`docs/goal-model-decisions.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/goal-model-decisions.md)
 - Traceability matrix: [`docs/requirements-traceability-matrix.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/requirements-traceability-matrix.md)
 
+# Assignment 4: Change Requests and Spec Maintenance
+
+Selected change request: **A4-CR-4** (Carmen, intake paralegal): after an applicant sends a request, nothing they told us stays on the device. Prototype V3 is deployed from the living-spec branch, `a4-living-florenceyang`.
+
+### 1. Mode branches
+
+| Member   | Mode                | Branch                                                                                                       |
+| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Florence | Living spec         | [`a4-living-florenceyang`](https://github.com/florenceyang/17626_hw_3_prototype/tree/a4-living-florenceyang) |
+| Malak    | Accumulated changes | [`a4-accumulated-malak`](https://github.com/florenceyang/17626_hw_3_prototype/tree/a4-accumulated-malak)     |
+
+### 2. Prototype V3 URL
+
+- **Prototype V3** (deployed from `a4-living-florenceyang`): https://17626-hw-3-prototype.vercel.app/
+- **Prototype V2** (deployed from `v2`, kept for comparison): https://17626-hw-3-prototype-3i7x.vercel.app/
+- The V3 staff list (`#/staff`) asks for the mock staff code `demo-staff`.
+
+### 3. Change Request Analysis
+
+[`docs/a4/analysis.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/analysis.md): classification, ratings, affected artifacts, side effects, comparison of requests, ranking and decisions.
+
+### 4. Quality Requirement and Evidence
+
+- Quality requirement: [`docs/a4/quality-requirement.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/quality-requirement.md)
+- Evidence, Florence (living): [`docs/a4/evidence-living.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/evidence-living.md); session logs: [`docs/a4/session-logs-living/`](https://github.com/florenceyang/17626_hw_3_prototype/tree/main/docs/a4/session-logs-living)
+- Evidence, Malak (accumulated): [`docs/a4/evidence-accumulated.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/evidence-accumulated.md); session logs: [`docs/a4/session-logs-accumulated/`](https://github.com/florenceyang/17626_hw_3_prototype/tree/main/docs/a4/session-logs-accumulated)
+
+### 5. Traceability Matrix
+
+[`docs/requirements-traceability-matrix.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/requirements-traceability-matrix.md): the A3 matrix updated for `a4-living-florenceyang`, with the new requirement FR-027 and a Change Request column.
+
+### 6. Learning Log
+
+- Florence: [`docs/a4/florence-learning-log-a4.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/florence-learning-log-a4.md)
+- Malak: [`docs/a4/malak-learning-log-a4.md`](https://github.com/florenceyang/17626_hw_3_prototype/blob/main/docs/a4/malak-learning-log-a4.md)
+
 ## Repository layout
 
 | Path                               | Contents                                                                      |
@@ -72,46 +108,46 @@ reflection. Supporting documents:
 
 # Roles and Responsbilities
 
-1. Florence
+## Assignment 3
 
-#### Assignment 3
+#### Florence
 
 - (steps 3-4, 6)
 - v1 prototype + reflection
 - requirements traceability matrix + observations
 - sections 1 and 2 in learning-log.md
 
-#### Assignment 4
-
-- repo setup (v2 branch + a4 kit setup)
-- step 1 - drafted request analysis
-- step 2 - documented ranking decisions + tradeoffs
-- helped update step 3 (quality-requirement.md)
-- steps 4,5 - living spec mode
-- step 6 - learning log sections contributed (specified directly in learning log file)
-
-2. Malak
-
-#### Assignment 3
+#### Malak
 
 - (steps 5,6)
 - v2 prototype + reflection
+- sections 3 and 4 in learning-log.md
 
-* sections 3 and 4 in learning-log.md
-
-#### Assignment 4
-
-- step 3 - drafted quality-requirement.md
-- <TBD>
-
-3. Together
-
-#### Assignment 3
+#### Together
 
 - (steps 1 and 2)
 - combine goal model
 - discuss tradeoffs / decisions for resolving requirements
 
-#### Assignment 4
+## Assignment 4
+
+#### Florence
+
+- mode: living spec (`a4-living-florenceyang`)
+- repo setup (v2 branch + a4 kit setup)
+- step 1 - drafted request analysis
+- step 2 - documented ranking decisions + tradeoffs
+- helped update step 3 (quality-requirement.md)
+- steps 4,5 - living spec mode
+- step 6 - learning log sections contributed (specified directly in learning log file), prototype v3 deployment
+
+#### Malak
+
+- mode: accumulated changes (`a4-accumulated-malak`)
+- step 3 - drafted quality-requirement.md
+- steps 4,5 - accumulated mode
+- step 6 - learning log sections contributed (specified directly in learning log file)
+
+#### Together
 
 - step 2 discussion
