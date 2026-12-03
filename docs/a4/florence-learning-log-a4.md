@@ -12,7 +12,7 @@ This left only A4-CR-2 in contention with A4-CR-4 because AR-CR-1 proved to be a
 
 ## 2. Quality Requirement and Acceptance Criteria (Malak)
 
-Explain how the group got from the stakeholder's words to numbers. Discuss the assumptions and trade-offs that mattered most, and any criterion that the baseline measurement made the group revise.
+<Malak TBD>
 
 ## 3. Maintenance Mode Observations (Florence)
 
@@ -28,18 +28,7 @@ Overall, there was not a lot of intervention needed; they were mainly in the for
 
 From the probing, this mode left a few things in the repo that were in contradiction to the latest update. Mainly because they were not updated properly to either be removed or re-worded. Specifically, there were previous requirements for storing the intake request data locally, which is in direct contradiction to this milestone now saving those off the device for privacy and security.
 
-### Member name, mode
-
-Report every significant challenge or error you observed while the agent worked under your mode. No minimum number applies. For each challenge or error, explain:
-
-- What happened, and at which stage (specify, plan, implement, validate).
-- How you detected the problem.
-- Whether the problem was an implementation defect, a requirements issue or a maintenance issue, and why you think so.
-- What you did in response.
-
-A run with few problems, or with none, is a valid finding. In that case, describe the checks you ran to look for problems and explain why you believe the mode handled this change well.
-
-Then summarize your intervention notes and probe results. State what your mode preserved, and what your mode lost, duplicated or left in contradiction.
+### <Malak TBD>
 
 ## 4. Mode Comparison (group)
 
@@ -52,7 +41,7 @@ Then summarize your intervention notes and probe results. State what your mode p
 | Probe answers correct, out of 5    | 4 (two were partial, so 0.5 each) |                     |                |
 | Time spent                         | 2 hrs total                       |                     |                |
 
-State which branch the group selected and why. Argue whether a particular mode was best or whether the modes were equivalent, citing differences in the table and specific observations from Section 3. Each mode was tried once, by a different person. Explain which differences the group attributes to the mode and which differences could come from other causes, such as a member's prompting or run-to-run variation in the agent. A member who disagrees with the group's conclusion records the dissent here.
+<Malak TBD>
 
 ## 5. Reflection (Malak)
 
